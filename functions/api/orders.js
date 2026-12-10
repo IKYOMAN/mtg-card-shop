@@ -338,11 +338,32 @@ export async function onRequestPatch(context) {
     }
 
     if (action === "reopen") {
-      await db
-        .prepare("UPDATE orders SET status = 'pending', resolved_at = '' WHERE order_code = ?")
-        .bind(orderCode)
-        .run();
-      return jsonResponse({ ok: true, status: "pending", orderCode });
+      const stmts = [];
+      let restoredStock = false;
+      // Only restore stock when reopening an APPROVED order (cancelled orders never deducted stock)
+      if (order.status === "approved") {
+        restoredStock = true;
+        for (const it of items) {
+          const qtyToAdd = Math.max(1, parseInt(it.qty, 10) || 1);
+          const card = await db.prepare("SELECT * FROM cards WHERE stable_key = ?").bind(it.stableKey).first();
+          if (card) {
+            const nextQty = (Number(card.quantity) || 0) + qtyToAdd;
+            const nextStatus = card.sale_status === "unlisted" ? "for_sale" : card.sale_status;
+            stmts.push(
+              db
+                .prepare("UPDATE cards SET quantity = ?, sale_status = ?, updated_at = datetime('now') WHERE id = ?")
+                .bind(nextQty, nextStatus, card.id)
+            );
+          }
+        }
+      }
+      stmts.push(
+        db
+          .prepare("UPDATE orders SET status = 'pending', resolved_at = '' WHERE order_code = ?")
+          .bind(orderCode)
+      );
+      await db.batch(stmts);
+      return jsonResponse({ ok: true, status: "pending", orderCode, restoredStock });
     }
 
     return jsonResponse({ ok: false, error: "Unhandled action" }, 400);

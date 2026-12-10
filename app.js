@@ -4232,6 +4232,17 @@
       if (action === "approve" && !window.confirm(`Approve ${orderCode} (${formatThb(order.totalThb)}) and deduct stock from shop?`)) {
         return;
       }
+      if (
+        action === "reopen" &&
+        order.status === "approved" &&
+        !window.confirm(
+          state.lang === "th"
+            ? `เปิดออเดอร์ ${orderCode} กลับมาเป็นรอตรวจ และคืนสต็อกการ์ดกลับเข้าร้านใช่หรือไม่?`
+            : `Reopen approved order ${orderCode} to Pending and restore its deducted card stock back to the shop?`
+        )
+      ) {
+        return;
+      }
       let releaseHolds = false;
       if (action === "cancel") {
         if (!window.confirm(`Cancel order ${orderCode}?`)) return;
@@ -4307,6 +4318,16 @@
           scheduleSave();
         }
       } else if (action === "reopen") {
+        // Restore deducted stock only when reopening an APPROVED order
+        if (order.status === "approved") {
+          for (const it of order.items || []) {
+            const card = cardByKey.get(it.stableKey);
+            if (!card) continue;
+            card.quantity = (Number(card.quantity) || 0) + (parseInt(it.qty, 10) || 1);
+            if (card.saleStatus === "unlisted") setCardStatus(card, "for_sale");
+          }
+          scheduleSave();
+        }
         order.status = "pending";
         order.resolvedAt = "";
       }
