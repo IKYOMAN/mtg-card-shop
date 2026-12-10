@@ -122,8 +122,7 @@
       cartCkdRefLabel: "อ้างอิง Card Kingdom",
       cartTotalLabel: "ยอดรวมทั้งหมด",
       cartClear: "ล้างตะกร้า",
-      cartCopy: "คัดลอกรายการ",
-      cartCheckout: "ยืนยันสั่งซื้อ",
+      cartCheckout: "ยืนยันสั่งซื้อ & คัดลอกรายการ",
       resultCount: (n) => `แสดงผล <strong>${n}</strong> รายการ`,
       scrollMore: (shown, total) => `แสดง ${shown} จาก ${total} รายการ · เลื่อนลงเพื่อดูเพิ่ม`,
       scrollAllLoaded: (total) => `แสดงครบทั้งหมด ${total} รายการ`,
@@ -136,7 +135,10 @@
       emptyNoMatchSub: "ลองปรับตัวกรองหรือคำค้นหาใหม่อีกครั้ง",
       emptyResetBtn: "รีเซ็ตตัวกรอง",
       emptyCartTitle: "ตะกร้ายังว่างอยู่",
-      emptyCartSub: "เลือกการ์ดที่ต้องการในหน้าร้าน แล้วกด <strong>+ Add to Cart</strong>"
+      addToCartBtn: "+ เพิ่มลงตะกร้า",
+      removeFromCartBtn: "− นำออกจากตะกร้า",
+      inCartBadge: "ในตะกร้า",
+      emptyCartSub: "เลือกการ์ดที่ต้องการในหน้าร้าน แล้วกด <strong>+ เพิ่มลงตะกร้า</strong>"
     },
     en: {
       navSeller: "Seller Manager",
@@ -237,8 +239,7 @@
       cartCkdRefLabel: "Card Kingdom Reference",
       cartTotalLabel: "Total to Pay",
       cartClear: "Clear",
-      cartCopy: "Copy Order",
-      cartCheckout: "Place Order",
+      cartCheckout: "Place Order & Copy",
       resultCount: (n) => `Showing <strong>${n}</strong> cards`,
       scrollMore: (shown, total) => `Showing ${shown} of ${total} cards · Scroll for more`,
       scrollAllLoaded: (total) => `Showing all ${total} cards`,
@@ -251,6 +252,9 @@
       emptyNoMatchSub: "Try adjusting your filters or search query.",
       emptyResetBtn: "Reset Filters",
       emptyCartTitle: "Your cart is empty",
+      addToCartBtn: "+ Add to Cart",
+      removeFromCartBtn: "− Remove from Cart",
+      inCartBadge: "In Cart",
       emptyCartSub: "Browse the Buyer Shop and click <strong>+ Add to Cart</strong> on any card you want."
     }
   };
@@ -465,7 +469,6 @@
     cartSummaryUsd: $("cartSummaryUsd"),
     cartSummaryThb: $("cartSummaryThb"),
     btnCartClear: $("btnCartClear"),
-    btnCartCopy: $("btnCartCopy"),
     btnCartCheckout: $("btnCartCheckout"),
 
     ordersBackdrop: $("ordersBackdrop"),
@@ -1565,6 +1568,11 @@
         const p = getCardPricing(activeCard);
         renderDetailPriceBanner(p.thb, p.ckdUsd, p.rate, p.isCustomThb);
         renderDetailSpecList(activeCard, meta);
+        const inCart = getCartQty(activeCard);
+        dom.btnDetailAddToCart.textContent =
+          inCart > 0
+            ? t("removeFromCartBtn")
+            : `${t("addToCartBtn")} (${p.thb != null ? formatThb(p.thb) : "—"})`;
       }
     }
   }
@@ -2154,7 +2162,7 @@
           ? isHold
             ? `<span class="card-status-ribbon ribbon-hold">${state.lang === "th" ? "ติดจอง" : "On Hold"}</span>`
             : cartQty > 0
-            ? `<span class="card-status-ribbon ribbon-cart">In Cart</span>`
+            ? `<span class="card-status-ribbon ribbon-cart">${escapeHtml(t("inCartBadge"))}</span>`
             : ""
           : c.forSale
           ? `<span class="card-status-ribbon ribbon-sell">For Sale</span>`
@@ -2188,12 +2196,12 @@
           } else if (cartQty > 0) {
             bottomControlsHtml = `
               <div class="card-actions" style="grid-template-columns:1fr">
-                <button class="action-btn action-btn-remove" data-action="cart-remove">− Remove from Cart</button>
+                <button class="action-btn action-btn-remove" data-action="cart-remove">${escapeHtml(t("removeFromCartBtn"))}</button>
               </div>`;
           } else {
             bottomControlsHtml = `
               <div class="card-actions" style="grid-template-columns:1fr">
-                <button class="action-btn action-btn-buy" data-action="cart-add">+ Add to Cart</button>
+                <button class="action-btn action-btn-buy" data-action="cart-add">${escapeHtml(t("addToCartBtn"))}</button>
               </div>`;
           }
         } else {
@@ -2314,8 +2322,8 @@
           const cartQty = getCartQty(c);
           const cartCtrl =
             cartQty > 0
-              ? `<button class="action-btn action-btn-remove" data-action="cart-remove">− Remove from Cart</button>`
-              : `<button class="action-btn action-btn-buy" data-action="cart-add">+ Add to Cart</button>`;
+              ? `<button class="action-btn action-btn-remove" data-action="cart-remove">${escapeHtml(t("removeFromCartBtn"))}</button>`
+              : `<button class="action-btn action-btn-buy" data-action="cart-add">${escapeHtml(t("addToCartBtn"))}</button>`;
 
           return `${groupRowHtml}<tr data-uid="${c.uid}">
             <td>
@@ -2430,7 +2438,7 @@
                   <button type="button" data-cart-action="inc" ${qty >= card.quantity ? "disabled" : ""}>+</button>
                 </div>
                 <strong class="thb-price" style="font-size:14px">${formatThb(lineThb)}</strong>
-                <button type="button" class="btn btn-ghost btn-xs" data-cart-action="remove" title="Remove">&times;</button>
+                <button type="button" class="cart-item-remove-btn" data-cart-action="remove" title="Remove" aria-label="Remove item">&times;</button>
               </div>
             </div>
           </div>`;
@@ -2442,7 +2450,6 @@
     dom.cartSummaryUsd.textContent = formatUsd(totalUsd);
     dom.cartSummaryThb.textContent = formatThb(totalThb);
     dom.btnCartCheckout.disabled = items.length === 0;
-    dom.btnCartCopy.disabled = items.length === 0;
     dom.btnCartClear.disabled = items.length === 0;
   }
 
@@ -2656,11 +2663,11 @@
     // Buyer detail add / remove from cart toggle (large full-width CTA)
     const inCart = getCartQty(c);
     if (inCart > 0) {
-      dom.btnDetailAddToCart.textContent = "− Remove from Cart";
+      dom.btnDetailAddToCart.textContent = t("removeFromCartBtn");
       dom.btnDetailAddToCart.className = "btn-pill action-btn-remove btn-detail-cta";
       dom.btnDetailAddToCart.disabled = false;
     } else {
-      dom.btnDetailAddToCart.textContent = `+ Add to Cart (${p.thb != null ? formatThb(p.thb) : "—"})`;
+      dom.btnDetailAddToCart.textContent = `${t("addToCartBtn")} (${p.thb != null ? formatThb(p.thb) : "—"})`;
       dom.btnDetailAddToCart.className = "btn-pill btn-pill-primary btn-detail-cta";
       dom.btnDetailAddToCart.disabled = !c.forSale || c.quantity <= 0;
     }
@@ -3714,19 +3721,7 @@
       toast(state.lang === "th" ? "ล้างตะกร้าเรียบร้อย" : "Cart cleared.");
     });
 
-    dom.btnCartCopy.addEventListener("click", async () => {
-      const items = getCartItems();
-      if (items.length === 0) return;
-      const txt = buildOrderText(items);
-      try {
-        await navigator.clipboard.writeText(txt);
-        toast("Order summary copied! Paste in chat to send to seller.", "success");
-      } catch {
-        window.prompt("Copy your order:", txt);
-      }
-    });
-
-    // Method 2 Checkout: Create Timestamped Pending Order (NO direct stock deduction!)
+    // Method 2 Checkout: Confirm -> Create Timestamped Pending Order & Copy (NO direct stock deduction!)
     const makeLocalOrderCode = () => {
       const d = new Date();
       const yy = String(d.getFullYear()).slice(-2);
@@ -3768,6 +3763,14 @@
     dom.btnCartCheckout.addEventListener("click", async () => {
       const items = getCartItems();
       if (items.length === 0) return;
+
+      const previewQty = items.reduce((s, i) => s + i.qty, 0);
+      const previewThb = items.reduce((s, i) => s + (getCardPricing(i.card).thb || 0) * i.qty, 0);
+      const confirmMsg =
+        state.lang === "th"
+          ? `ยืนยันสร้างออเดอร์จำนวน ${previewQty} ใบ ยอดรวม ${formatThb(previewThb)} และคัดลอกรายการสั่งซื้อใช่หรือไม่?`
+          : `Confirm placing order for ${previewQty} card(s) totaling ${formatThb(previewThb)} and copying the order summary?`;
+      if (!window.confirm(confirmMsg)) return;
 
       const buyerContact = dom.buyerContactInput.value.trim();
       dom.btnCartCheckout.disabled = true;
