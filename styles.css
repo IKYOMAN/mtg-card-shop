@@ -3605,7 +3605,19 @@ body.public-buyer-only .perspective-switch {
   margin-top: 14px;
   flex-wrap: wrap;
 }
-.order-confirm-actions .btn-pill-primary { flex: 1; }
+.order-confirm-actions .btn-pill { flex: 1; }
+.btn-fb {
+  background: #1877f2;
+  color: #ffffff;
+  border-color: #1877f2;
+  box-shadow: 0 4px 14px rgba(24, 119, 242, 0.28);
+}
+.btn-fb:hover {
+  background: #1464cf;
+  border-color: #1464cf;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
 
 /* Seller Login Modal */
 .modal-seller-login { max-width: 410px; }

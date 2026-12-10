@@ -40,7 +40,7 @@
       orderCreatedTitle: "สร้างออเดอร์เรียบร้อย!",
       orderCreatedSub: "คัดลอกรายการสั่งซื้อให้แล้ว — นำไปวางส่งในแชท Facebook เพื่อยืนยันและโอนเงินได้เลยครับ",
       copyOrderAgain: "คัดลอกข้อความอีกครั้ง",
-      doneBtn: "ปิดหน้าต่าง",
+      contactFacebook: "ติดต่อทาง Facebook ↗",
       addCard: "+ เพิ่มการ์ดใหม่",
       addModalTitle: "เพิ่มการ์ดใหม่ลงฐานข้อมูล CSV",
       addModalSub: "1. ค้นหาชื่อการ์ด → 2. เลือกชุด/พิมพ์ (Printing), ฟอยล์, สภาพการ์ด และภาษา",
@@ -159,7 +159,7 @@
       orderCreatedTitle: "Order Created!",
       orderCreatedSub: "Your order summary & Order ID are copied — paste into Facebook Messenger to confirm & pay.",
       copyOrderAgain: "Copy Order Again",
-      doneBtn: "Done",
+      contactFacebook: "Contact Facebook ↗",
       addCard: "+ Add Card",
       addModalTitle: "Add Card to CSV Collection",
       addModalSub: "1. Search by card name → 2. Pick printing, finish, condition & language",
@@ -496,7 +496,6 @@
     orderConfirmSummary: $("orderConfirmSummary"),
     btnCopyOrderConfirm: $("btnCopyOrderConfirm"),
     btnOpenFbInbox: $("btnOpenFbInbox"),
-    btnDoneOrderConfirm: $("btnDoneOrderConfirm"),
 
     sellerLoginBackdrop: $("sellerLoginBackdrop"),
     btnCloseSellerLogin: $("btnCloseSellerLogin"),
@@ -3765,21 +3764,20 @@
       return `ORD-${yy}${mm}${dd}-${r}`;
     };
 
+    const DEFAULT_FB_URL = "https://www.facebook.com/ikyoman.firenub.9/";
+
     const showOrderConfirmationModal = (orderCode, summaryText) => {
       dom.orderConfirmCode.textContent = orderCode;
       dom.orderConfirmSummary.value = summaryText;
-      if (state.config.fbMessengerUrl && state.config.fbMessengerUrl.startsWith("http")) {
-        dom.btnOpenFbInbox.href = state.config.fbMessengerUrl;
-        dom.btnOpenFbInbox.classList.remove("hidden");
-      } else {
-        dom.btnOpenFbInbox.classList.add("hidden");
-      }
+      dom.btnOpenFbInbox.href =
+        state.config.fbMessengerUrl && state.config.fbMessengerUrl.startsWith("http")
+          ? state.config.fbMessengerUrl
+          : DEFAULT_FB_URL;
       dom.orderConfirmBackdrop.classList.remove("hidden");
     };
 
     const closeOrderConfirmModal = () => dom.orderConfirmBackdrop.classList.add("hidden");
     dom.btnCloseOrderConfirm.addEventListener("click", closeOrderConfirmModal);
-    dom.btnDoneOrderConfirm.addEventListener("click", closeOrderConfirmModal);
     dom.orderConfirmBackdrop.addEventListener("click", (e) => {
       if (e.target === dom.orderConfirmBackdrop) closeOrderConfirmModal();
     });
