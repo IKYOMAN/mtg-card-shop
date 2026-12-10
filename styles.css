@@ -503,6 +503,16 @@ body[data-perspective="seller"] .buyer-only { display: none !important; }
   font-size: 12px;
   color: var(--text-muted);
 }
+.hero-notice-red {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--danger);
+  line-height: 1.45;
+}
+[data-theme="dark"] .hero-notice-red {
+  color: #f87171;
+}
 
 .db-dot {
   width: 8px;
