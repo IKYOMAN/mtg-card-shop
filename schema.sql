@@ -55,3 +55,10 @@ INSERT OR IGNORE INTO shop_config (key, value) VALUES
   ('globalRate', '25'),
   ('rounding', '5'),
   ('fbMessengerUrl', '');
+
+CREATE TABLE IF NOT EXISTS auth_attempts (
+  ip TEXT PRIMARY KEY,
+  fails INTEGER NOT NULL DEFAULT 0,
+  lock_until INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

@@ -508,6 +508,7 @@
     sellerLoginBackdrop: $("sellerLoginBackdrop"),
     btnCloseSellerLogin: $("btnCloseSellerLogin"),
     btnCancelSellerLogin: $("btnCancelSellerLogin"),
+    btnSellerLoginSubmit: $("btnSubmitSellerLogin"),
     sellerLoginForm: $("sellerLoginForm"),
     sellerPasswordInput: $("sellerPasswordInput"),
     sellerLoginError: $("sellerLoginError"),
@@ -4338,14 +4339,83 @@
       toast(`Order ${orderCode}: ${action} completed!`, action === "cancel" ? "info" : "success");
     });
 
-    // Seller Login / Logout Modal (Cloudflare Mode)
-    const openSellerLoginModal = () => {
+    // Seller Login / Logout Modal (Cloudflare Mode with 3-Fail Lockout Timer)
+    const LOGIN_LOCK_KEY = "mtg_seller_lock_until_ms";
+    let loginLockTimer = null;
+
+    const formatCountdown = (sec) => {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    };
+
+    const stopLoginLockTimer = () => {
+      if (loginLockTimer) {
+        clearInterval(loginLockTimer);
+        loginLockTimer = null;
+      }
+    };
+
+    const syncLoginLockUI = () => {
+      const untilMs = Number(localStorage.getItem(LOGIN_LOCK_KEY) || "0");
+      const remainSec = Math.ceil((untilMs - Date.now()) / 1000);
+      if (remainSec > 0) {
+        dom.sellerPasswordInput.disabled = true;
+        dom.btnSellerLoginSubmit.disabled = true;
+        const clock = formatCountdown(remainSec);
+        dom.btnSellerLoginSubmit.textContent = clock;
+        dom.sellerLoginError.textContent =
+          state.lang === "th"
+            ? `ใส่รหัสผิดเกิน 3 ครั้ง กรุณารอ ${clock} ก่อนลองใหม่`
+            : `Too many failed attempts. Please wait ${clock} before trying again.`;
+        dom.sellerLoginError.classList.remove("hidden");
+        if (!loginLockTimer) {
+          loginLockTimer = setInterval(syncLoginLockUI, 500);
+        }
+        return true;
+      }
+      stopLoginLockTimer();
+      localStorage.removeItem(LOGIN_LOCK_KEY);
+      dom.sellerPasswordInput.disabled = false;
+      dom.btnSellerLoginSubmit.disabled = false;
+      dom.btnSellerLoginSubmit.textContent = "Unlock Seller";
+      return false;
+    };
+
+    const startLoginLockout = (seconds) => {
+      const sec = Math.max(1, Number(seconds) || 300);
+      localStorage.setItem(LOGIN_LOCK_KEY, String(Date.now() + sec * 1000));
+      syncLoginLockUI();
+    };
+
+    const openSellerLoginModal = async () => {
       dom.sellerLoginError.classList.add("hidden");
       dom.sellerPasswordInput.value = "";
       dom.sellerLoginBackdrop.classList.remove("hidden");
-      setTimeout(() => dom.sellerPasswordInput.focus(), 50);
+      const lockedLocally = syncLoginLockUI();
+
+      // Also sync active server-side IP lockout status (cannot be bypassed by clearing localStorage)
+      if (state.backendMode === "cloudflare") {
+        try {
+          const r = await fetch("/api/auth", { cache: "no-store" });
+          if (r.ok) {
+            const info = await r.json();
+            if (info.locked && info.retryAfterSec > 0) {
+              startLoginLockout(info.retryAfterSec);
+              return;
+            }
+          }
+        } catch {}
+      }
+
+      if (!lockedLocally) {
+        setTimeout(() => dom.sellerPasswordInput.focus(), 50);
+      }
     };
-    const closeSellerLoginModal = () => dom.sellerLoginBackdrop.classList.add("hidden");
+    const closeSellerLoginModal = () => {
+      stopLoginLockTimer();
+      dom.sellerLoginBackdrop.classList.add("hidden");
+    };
 
     dom.btnOpenSellerLogin.addEventListener("click", openSellerLoginModal);
     dom.btnCloseSellerLogin.addEventListener("click", closeSellerLoginModal);
@@ -4356,7 +4426,9 @@
 
     dom.sellerLoginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (syncLoginLockUI()) return;
       dom.sellerLoginError.classList.add("hidden");
+      dom.btnSellerLoginSubmit.disabled = true;
       try {
         const res = await fetch("/api/auth", {
           method: "POST",
@@ -4364,11 +4436,27 @@
           body: JSON.stringify({ password: dom.sellerPasswordInput.value })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          dom.sellerLoginError.textContent = data.error || "Invalid password";
-          dom.sellerLoginError.classList.remove("hidden");
+        if (res.status === 429 || data.locked) {
+          dom.sellerPasswordInput.value = "";
+          startLoginLockout(data.retryAfterSec || 300);
           return;
         }
+        if (!res.ok || !data.ok) {
+          dom.btnSellerLoginSubmit.disabled = false;
+          if (data.attemptsLeft != null) {
+            dom.sellerLoginError.textContent =
+              state.lang === "th"
+                ? `รหัสผ่านไม่ถูกต้อง (เหลือโอกาสอีก ${data.attemptsLeft} ครั้งก่อนล็อกชั่วคราว)`
+                : `Invalid password (${data.attemptsLeft} attempt${data.attemptsLeft === 1 ? "" : "s"} left before lockout)`;
+          } else {
+            dom.sellerLoginError.textContent = data.error || "Invalid password";
+          }
+          dom.sellerLoginError.classList.remove("hidden");
+          dom.sellerPasswordInput.select();
+          return;
+        }
+        localStorage.removeItem(LOGIN_LOCK_KEY);
+        stopLoginLockTimer();
         state.sellerAuthed = true;
         syncAuthChrome();
         closeSellerLoginModal();
@@ -4377,6 +4465,7 @@
         setPerspective("seller");
         toast("Seller Manager unlocked!", "success");
       } catch {
+        dom.btnSellerLoginSubmit.disabled = false;
         dom.sellerLoginError.textContent = "Connection failed.";
         dom.sellerLoginError.classList.remove("hidden");
       }

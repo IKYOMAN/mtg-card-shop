@@ -138,7 +138,13 @@ export async function ensureSchema(db) {
     )`),
     db.prepare(`INSERT OR IGNORE INTO shop_config (key, value) VALUES ('globalRate', '25')`),
     db.prepare(`INSERT OR IGNORE INTO shop_config (key, value) VALUES ('rounding', '5')`),
-    db.prepare(`INSERT OR IGNORE INTO shop_config (key, value) VALUES ('fbMessengerUrl', '')`)
+    db.prepare(`INSERT OR IGNORE INTO shop_config (key, value) VALUES ('fbMessengerUrl', '')`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS auth_attempts (
+      ip TEXT PRIMARY KEY,
+      fails INTEGER NOT NULL DEFAULT 0,
+      lock_until INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`)
   ]);
   schemaBootstrapped = true;
 }
