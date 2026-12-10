@@ -1,4 +1,6 @@
-# Exclude private data, large caches, and local-only tools from Cloudflare Pages public static assets
+# Exclude private data, server code, large caches, and local-only tools from public static assets
+src
+functions
 *.csv
 *.bak
 *.ps1

@@ -30,28 +30,23 @@ gh repo create mtg-card-shop --private --source=. --push
 
 ---
 
-## Step 3 — Deploy on Cloudflare Pages
-1. In Cloudflare Dashboard, go to **Workers & Pages → Create → Pages → Connect to Git**.
+## Step 3 — Deploy on Cloudflare Workers (with Static Assets)
+1. In Cloudflare Dashboard, go to **Workers & Pages → Create → Workers → Connect to Git**.
 2. Pick your **`mtg-card-shop`** GitHub repo.
-3. Build settings:
-   - **Framework preset:** `None`
-   - **Build command:** *(leave empty)*
-   - **Build output directory:** `.` (a single dot)
-4. Click **Save and Deploy** — your live URL (`https://mtg-card-shop.pages.dev`) will be ready in ~30 seconds!
+3. Keep the default deploy command **`npx wrangler deploy`** (powered by `wrangler.toml` + `src/worker.js`!).
+4. Click **Deploy** — your live URL (`https://mtg-card-shop.<your-subdomain>.workers.dev`) will be ready in ~30 seconds!
 
 ---
 
 ## Step 4 — Bind D1 Database & Set Your Seller Password
-1. Open your Cloudflare Pages project → **Settings → Bindings → Add → D1 database**:
-   - **Variable name:** `DB` *(must be exact uppercase `DB`)*
-   - **D1 database:** `mtg-card-shop-db`
-   - Click **Save**.
-2. Go to **Settings → Variables and Secrets → Add**:
+1. In Cloudflare Dashboard → **Storage & Databases → D1**, copy your **`mtg-card-shop-db`** Database ID.
+2. Uncomment the `[[d1_databases]]` block at the bottom of `wrangler.toml`, paste your real `database_id`, and push (`git add wrangler.toml && git commit -m "Bind D1 database" && git push`).
+   - *(Or add the `DB` binding in Worker → Settings → Bindings if you don't overwrite it via `wrangler.toml`.)*
+3. In your Worker → **Settings → Variables and Secrets → Add**:
    - **Type:** `Secret`
    - **Variable name:** `SELLER_PASSWORD`
    - **Value:** Choose a strong password only you know!
    - *(Optional)* Add another Secret `SESSION_SECRET` (any random 32+ character string) for signing login cookies.
-3. Go to **Deployments** → click `...` on the latest deployment → **Retry deployment** so the new `DB` binding & `SELLER_PASSWORD` take effect.
 
 ---
 
