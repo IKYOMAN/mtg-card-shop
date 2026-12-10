@@ -1000,29 +1000,93 @@
     await loadOrders();
   }
 
-  function scheduleSave() {
+  let pendingCfUpserts = new Map(); // uid -> { card, prevStableKey }
+  let pendingCfDeletes = new Set(); // stableKey
+  let pendingCfFullSync = false;
+
+  function ensureUniqueStableKey(card, excludeUid = null) {
+    const base = cardStableKey(card);
+    const used = new Set();
+    for (const item of state.cards) {
+      if (excludeUid != null && item.uid === excludeUid) continue;
+      used.add(item.stableKey || cardStableKey(item));
+    }
+    if (!used.has(base)) return base;
+    let n = 2;
+    while (used.has(`${base}#${n}`)) n++;
+    return `${base}#${n}`;
+  }
+
+  function scheduleSave(opts = {}) {
     if (state.backendMode === "cloudflare") {
       if (!state.sellerAuthed) return;
+
+      if (opts.fullSync) {
+        pendingCfFullSync = true;
+        pendingCfUpserts.clear();
+        pendingCfDeletes.clear();
+      } else if (opts.deletedKey) {
+        pendingCfDeletes.add(opts.deletedKey);
+      } else if (opts.card) {
+        const existing = pendingCfUpserts.get(opts.card.uid);
+        pendingCfUpserts.set(opts.card.uid, {
+          card: opts.card,
+          prevStableKey: existing?.prevStableKey || opts.prevStableKey || null
+        });
+      } else if (Array.isArray(opts.cards) && opts.cards.length > 0) {
+        for (const c of opts.cards) {
+          const existing = pendingCfUpserts.get(c.uid);
+          pendingCfUpserts.set(c.uid, {
+            card: c,
+            prevStableKey: existing?.prevStableKey || null
+          });
+        }
+      } else {
+        // Fallback if called with no args
+        pendingCfFullSync = true;
+      }
+
       updateDbStatus("saving", "Saving to Cloudflare D1...");
       clearTimeout(saveTimer);
       saveTimer = setTimeout(async () => {
+        const doFull = pendingCfFullSync;
+        const upsertEntries = [...pendingCfUpserts.values()];
+        const deleteKeys = [...pendingCfDeletes];
+        pendingCfFullSync = false;
+        pendingCfUpserts.clear();
+        pendingCfDeletes.clear();
+
         try {
-          const payload = state.cards.map((c) => ({
-            ...c,
-            stableKey: c.stableKey || cardStableKey(c)
-          }));
-          const res = await fetch("/api/cards", {
-            method: "POST",
-            headers: { "Content-Type": "application/json; charset=utf-8" },
-            body: JSON.stringify({ cards: payload })
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (doFull) {
+            const payload = state.cards.map((c) => ({
+              ...c,
+              stableKey: c.stableKey || cardStableKey(c)
+            }));
+            const res = await fetch("/api/cards", {
+              method: "POST",
+              headers: { "Content-Type": "application/json; charset=utf-8" },
+              body: JSON.stringify({ cards: payload })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          } else if (upsertEntries.length > 0 || deleteKeys.length > 0) {
+            const upserts = upsertEntries.map(({ card, prevStableKey }) => ({
+              ...card,
+              stableKey: card.stableKey || cardStableKey(card),
+              prevStableKey: prevStableKey || undefined
+            }));
+            const res = await fetch("/api/cards", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json; charset=utf-8" },
+              body: JSON.stringify({ upserts, deletes: deleteKeys })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          }
           updateDbStatus("connected", "Cloudflare D1 · Saved");
         } catch {
           updateDbStatus("local", "D1 Save Error — Export CSV");
           toast("Could not save to Cloudflare D1. Check Seller login or Export CSV.", "error");
         }
-      }, 380);
+      }, 320);
       return;
     }
 
@@ -3385,7 +3449,7 @@
         c.customRate = String(rateNum);
         c.customThb = "";
       });
-      scheduleSave();
+      scheduleSave({ cards: targets });
       renderAll();
       toast(`Set CKD × ${rateNum} on ${targets.length} card(s)!`, "sell");
     };
@@ -3401,7 +3465,7 @@
         return;
       }
       targets.forEach((c) => setCardStatus(c, statusVal));
-      scheduleSave();
+      scheduleSave({ cards: targets });
       renderAll();
       if (statusVal === "for_sale") {
         toast(`Listed ${targets.length} card(s) For Sale!`, "sell");
@@ -3463,6 +3527,7 @@
         return;
       }
 
+      const changedCards = [];
       const globalMatches = Number(state.config.globalRate) === fromRate;
       if (globalMatches) {
         state.config.globalRate = toRate;
@@ -3471,11 +3536,13 @@
         matchingCards.forEach((c) => {
           if (c.customRate !== "" && Number(c.customRate) === fromRate) {
             c.customRate = "";
+            changedCards.push(c);
           }
         });
       } else {
         matchingCards.forEach((c) => {
           c.customRate = Number(state.config.globalRate) === toRate ? "" : String(toRate);
+          changedCards.push(c);
         });
       }
 
@@ -3486,7 +3553,7 @@
       }
 
       dom.bulkToRateInput.value = "";
-      scheduleSave();
+      if (changedCards.length > 0) scheduleSave({ cards: changedCards });
       renderAll();
       toast(`Replaced CKD ×${fromRate} → CKD ×${toRate} on ${matchingCards.length} card(s)!`, "sell");
     };
@@ -3541,7 +3608,7 @@
           return;
         }
         targets.forEach((c) => { c.customRate = ""; c.customThb = ""; });
-        scheduleSave();
+        scheduleSave({ cards: targets });
         renderAll();
         toast(`Reset ${targets.length} card(s) to Global Rate (CKD×${state.config.globalRate}).`, "success");
       }
@@ -3611,7 +3678,7 @@
       if (action === "toggle-sale") {
         const next = c.saleStatus === "for_sale" ? "unlisted" : "for_sale";
         setCardStatus(c, next);
-        scheduleSave();
+        scheduleSave({ card: c });
         renderAll();
         toast(next === "for_sale" ? `Listed "${c.name}" For Sale.` : `Unlisted "${c.name}".`, next === "for_sale" ? "sell" : "info");
       } else if (action === "toggle-price-lock") {
@@ -3620,7 +3687,7 @@
           const curUsd = getCardPricing(c).ckdUsd;
           if (curUsd != null) c.ckdPrice = curUsd.toFixed(2);
         }
-        scheduleSave();
+        scheduleSave({ card: c });
         renderAll();
         toast(
           c.priceLocked
@@ -3631,7 +3698,7 @@
       } else if (action === "toggle-nfs") {
         const next = c.saleStatus === "not_for_sale" ? "unlisted" : "not_for_sale";
         setCardStatus(c, next);
-        scheduleSave();
+        scheduleSave({ card: c });
         renderAll();
         toast(next === "not_for_sale" ? `Marked "${c.name}" as Not For Sale.` : `Cleared "${c.name}" to Unlisted.`, next === "not_for_sale" ? "error" : "info");
       } else if (action === "cart-add" || action === "cart-inc") {
@@ -3657,7 +3724,7 @@
 
       if (act === "ckd-price") c.ckdPrice = e.target.value.trim();
       if (act === "custom-rate") c.customRate = e.target.value.trim();
-      scheduleSave();
+      scheduleSave({ card: c });
       renderAll();
     };
 
@@ -4397,6 +4464,7 @@
       e.preventDefault();
       const c = findCard(state.editingCardId);
       if (!c) return;
+      const prevKey = c.stableKey || cardStableKey(c);
       if (state.editPendingPrinting) {
         const item = state.editPendingPrinting;
         c.name = item.name || c.name;
@@ -4422,22 +4490,24 @@
       c.finish = dom.editFinish.value;
       c.language = dom.editLanguage.value.trim() || "EN";
       c.tags = dom.editTags.value.trim();
+      c.stableKey = ensureUniqueStableKey(c, c.uid);
 
-      scheduleSave();
+      scheduleSave({ card: c, prevStableKey: prevKey });
       closeDetailModal();
       renderAll();
-      toast(`Saved "${c.name}" to CSV.`, "success");
+      toast(`Saved "${c.name}".`, "success");
     });
 
     dom.btnDeleteCard.addEventListener("click", () => {
       const c = findCard(state.editingCardId);
       if (!c) return;
-      if (!window.confirm(`Delete "${c.name}" (${c.editionName}) from your CSV database?`)) return;
+      if (!window.confirm(`Delete "${c.name}" (${c.editionName}) from your database?`)) return;
+      const delKey = c.stableKey || cardStableKey(c);
       state.cards = state.cards.filter((item) => item.uid !== c.uid);
-      scheduleSave();
+      scheduleSave({ deletedKey: delKey });
       closeDetailModal();
       renderAll();
-      toast(`Deleted "${c.name}" from CSV.`, "sell");
+      toast(`Deleted "${c.name}".`, "sell");
     });
 
     // Add Card Modal (Archidekt 2-step flow)
@@ -4568,8 +4638,9 @@
         extras: {}
       };
 
+      newCard.stableKey = ensureUniqueStableKey(newCard);
       state.cards.unshift(newCard);
-      scheduleSave();
+      scheduleSave({ card: newCard });
       renderAll();
       toast(
         `Added ${qty}x "${newCard.name}" [${newCard.editionCode.toUpperCase()} · ${newCard.finish} · ${newCard.condition} · ${newCard.language}] to CSV!`,
@@ -4601,7 +4672,7 @@
         state.cards = imported;
         state.filename = file.name;
         state.visibleCount = SCROLL_BATCH_SIZE;
-        scheduleSave();
+        scheduleSave({ fullSync: true });
         renderAll();
         toast(`Loaded ${imported.length} cards from ${file.name}.`, "success");
         syncAllPricing(false);

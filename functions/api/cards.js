@@ -139,3 +139,126 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: err?.message || "Failed to save cards" }, 500);
   }
 }
+
+// Seller-only targeted single/batch card upsert & delete (1 D1 row write per changed card!)
+export async function onRequestPatch(context) {
+  const denied = await requireSeller(context);
+  if (denied) return denied;
+
+  try {
+    const db = context.env.DB;
+    await ensureSchema(db);
+    const body = await context.request.json().catch(() => null);
+    if (!body || (!Array.isArray(body.upserts) && !Array.isArray(body.deletes))) {
+      return jsonResponse({ ok: false, error: "Expected { upserts?: [...], deletes?: [...] }" }, 400);
+    }
+
+    const upserts = Array.isArray(body.upserts) ? body.upserts : [];
+    const deletes = Array.isArray(body.deletes) ? body.deletes : [];
+
+    const upsertSql = `INSERT INTO cards (
+      stable_key, quantity, name, finish, condition, date_added, language,
+      purchase_price, tags, edition_name, edition_code, multiverse_id,
+      scryfall_id, collector_number, sale_status, ckd_price, custom_rate,
+      custom_thb, ckd_url, price_locked, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    ON CONFLICT(stable_key) DO UPDATE SET
+      quantity = excluded.quantity,
+      name = excluded.name,
+      finish = excluded.finish,
+      condition = excluded.condition,
+      date_added = excluded.date_added,
+      language = excluded.language,
+      purchase_price = excluded.purchase_price,
+      tags = excluded.tags,
+      edition_name = excluded.edition_name,
+      edition_code = excluded.edition_code,
+      multiverse_id = excluded.multiverse_id,
+      scryfall_id = excluded.scryfall_id,
+      collector_number = excluded.collector_number,
+      sale_status = excluded.sale_status,
+      ckd_price = excluded.ckd_price,
+      custom_rate = excluded.custom_rate,
+      custom_thb = excluded.custom_thb,
+      ckd_url = excluded.ckd_url,
+      price_locked = excluded.price_locked,
+      updated_at = datetime('now')`;
+
+    const renameUpdateSql = `UPDATE cards SET
+      stable_key = ?, quantity = ?, name = ?, finish = ?, condition = ?, date_added = ?, language = ?,
+      purchase_price = ?, tags = ?, edition_name = ?, edition_code = ?, multiverse_id = ?,
+      scryfall_id = ?, collector_number = ?, sale_status = ?, ckd_price = ?, custom_rate = ?,
+      custom_thb = ?, ckd_url = ?, price_locked = ?, updated_at = datetime('now')
+    WHERE stable_key = ?`;
+
+    const stmts = [];
+    for (const delKey of deletes) {
+      if (!delKey) continue;
+      stmts.push(db.prepare("DELETE FROM cards WHERE stable_key = ?").bind(String(delKey)));
+    }
+
+    for (const c of upserts) {
+      if (!c || !c.name) continue;
+      const key = String(c.stableKey || makeStableKey(c));
+      const status = ["for_sale", "hold", "not_for_sale", "unlisted"].includes(c.saleStatus)
+        ? c.saleStatus
+        : c.forSale
+        ? "for_sale"
+        : "unlisted";
+      const vals = [
+        key,
+        Math.max(0, parseInt(c.quantity, 10) || 0),
+        String(c.name || ""),
+        String(c.finish || "Normal"),
+        String(c.condition || "NM"),
+        String(c.dateAdded || ""),
+        String(c.language || "EN"),
+        String(c.purchasePrice || ""),
+        String(c.tags || ""),
+        String(c.editionName || ""),
+        String(c.editionCode || "").toLowerCase(),
+        String(c.multiverseId || "0"),
+        String(c.scryfallId || ""),
+        String(c.collectorNumber || ""),
+        status,
+        String(c.ckdPrice || ""),
+        String(c.customRate || ""),
+        String(c.customThb || ""),
+        String(c.ckdUrl || ""),
+        c.priceLocked ? 1 : 0
+      ];
+
+      if (c.prevStableKey && String(c.prevStableKey) !== key) {
+        stmts.push(db.prepare(renameUpdateSql).bind(...vals, String(c.prevStableKey)));
+      } else {
+        stmts.push(db.prepare(upsertSql).bind(...vals));
+      }
+    }
+
+    const CHUNK = 100;
+    for (let i = 0; i < stmts.length; i += CHUNK) {
+      await db.batch(stmts.slice(i, i + CHUNK));
+    }
+
+    return jsonResponse({ ok: true, updated: upserts.length, deleted: deletes.length });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err?.message || "Failed to patch cards" }, 500);
+  }
+}
+
+export async function onRequestDelete(context) {
+  const denied = await requireSeller(context);
+  if (denied) return denied;
+
+  try {
+    const db = context.env.DB;
+    await ensureSchema(db);
+    const body = await context.request.json().catch(() => ({}));
+    const key = String(body.stableKey || "").trim();
+    if (!key) return jsonResponse({ ok: false, error: "Missing stableKey" }, 400);
+    await db.prepare("DELETE FROM cards WHERE stable_key = ?").bind(key).run();
+    return jsonResponse({ ok: true, deleted: key });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err?.message || "Failed to delete card" }, 500);
+  }
+}
