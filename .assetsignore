@@ -1,6 +1,8 @@
 # Exclude private data, server code, large caches, and local-only tools from public static assets
 src
 functions
+scripts
+.github
 *.csv
 *.bak
 *.ps1

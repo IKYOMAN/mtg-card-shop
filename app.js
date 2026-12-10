@@ -37,6 +37,8 @@
       orderTabPending: "รอตรวจ",
       orderTabApproved: "อนุมัติแล้ว",
       orderTabCancelled: "ยกเลิก",
+      exportApprovedCsv: "ส่งออก CSV",
+      clearCancelledBtn: "ลบที่ยกเลิกทั้งหมด",
       orderCreatedTitle: "สร้างออเดอร์เรียบร้อย!",
       orderCreatedSub: "คัดลอกรายการสั่งซื้อให้แล้ว — นำไปวางส่งในแชท Messenger เพื่อยืนยันได้เลยครับ",
       buyerNoticeRed: "หมายเหตุ: บางการ์ดอาจติดจองแล้วและถ้าสั่งซื้อให้แล้วอย่าลืมนำไปวางส่งในแชท Messenger นะครับ",
@@ -157,6 +159,8 @@
       orderTabPending: "Pending",
       orderTabApproved: "Approved",
       orderTabCancelled: "Cancelled",
+      exportApprovedCsv: "Export CSV",
+      clearCancelledBtn: "Delete All Cancelled",
       orderCreatedTitle: "Order Created!",
       orderCreatedSub: "Your order summary & Order ID are copied — paste into Messenger chat to confirm.",
       buyerNoticeRed: "Note: Some cards may already be reserved, and after placing an order please paste & send it in Messenger chat.",
@@ -490,6 +494,8 @@
     orderSearchInput: $("orderSearchInput"),
     orderStatusTabs: $("orderStatusTabs"),
     orderPendingTabCount: $("orderPendingTabCount"),
+    btnExportApprovedOrders: $("btnExportApprovedOrders"),
+    btnClearCancelledOrders: $("btnClearCancelledOrders"),
     ordersList: $("ordersList"),
 
     orderConfirmBackdrop: $("orderConfirmBackdrop"),
@@ -3941,6 +3947,8 @@
       dom.orderStatusTabs.querySelectorAll("[data-order-tab]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.orderTab === state.orderTab);
       });
+      const cancelledTotal = state.orders.filter((o) => o.status === "cancelled").length;
+      dom.btnClearCancelledOrders.classList.toggle("hidden", !(state.orderTab === "cancelled" && cancelledTotal > 0));
       updatePendingOrdersBadges();
 
       if (tabOrders.length === 0) {
@@ -3982,6 +3990,9 @@
               ? `<button type="button" class="btn-pill btn-pill-primary btn-xs" data-order-act="approve" data-order-code="${escapeHtml(o.orderCode)}">✓ อนุมัติ & ตัดสต็อก</button>
                  <button type="button" class="btn-pill btn-hold-pill btn-xs" data-order-act="hold" data-order-code="${escapeHtml(o.orderCode)}">⏸ ติดจอง</button>
                  <button type="button" class="btn-pill btn-danger-pill btn-xs" data-order-act="cancel" data-order-code="${escapeHtml(o.orderCode)}">✕ ยกเลิก</button>`
+              : o.status === "cancelled"
+              ? `<button type="button" class="btn-pill btn-pill-soft btn-xs" data-order-act="reopen" data-order-code="${escapeHtml(o.orderCode)}">↺ Reopen</button>
+                 <button type="button" class="btn-pill btn-danger-pill btn-xs" data-order-act="delete" data-order-code="${escapeHtml(o.orderCode)}">🗑 Delete</button>`
               : `<button type="button" class="btn-pill btn-pill-soft btn-xs" data-order-act="reopen" data-order-code="${escapeHtml(o.orderCode)}">↺ Reopen</button>`;
 
           return `<div class="order-card status-${escapeHtml(o.status)}">
@@ -4032,6 +4043,94 @@
       renderOrdersDrawer();
     });
 
+    // Export Approved Orders CSV (UTF-8 BOM — ready to open/import directly into Google Sheets)
+    dom.btnExportApprovedOrders.addEventListener("click", () => {
+      const approved = state.orders.filter((o) => o.status === "approved");
+      if (approved.length === 0) {
+        toast("No approved orders to export yet.", "info");
+        return;
+      }
+      const headers = [
+        "Order ID",
+        "Approved Time",
+        "Ordered Time",
+        "Buyer Contact",
+        "Card Name",
+        "Set",
+        "Collector #",
+        "Condition",
+        "Finish",
+        "Language",
+        "Qty",
+        "CKD USD",
+        "Rate",
+        "Unit THB",
+        "Line THB",
+        "Delivery Fee (THB)",
+        "Delivery Discount (THB)",
+        "Order Grand Total (THB)"
+      ];
+      const rows = [headers.map(escapeCsvCell).join(",")];
+      for (const o of approved) {
+        const items = Array.isArray(o.items) ? o.items : [];
+        const subThb = items.reduce((s, it) => s + Number(it.lineThb || 0), 0);
+        const ship = computeDeliverySummary(subThb, o.totalQty || items.length);
+        items.forEach((it, idx) => {
+          rows.push(
+            [
+              o.orderCode,
+              o.resolvedAt || "",
+              o.createdAt || "",
+              o.buyerContact || "",
+              it.name || "",
+              it.editionCode || "",
+              it.collectorNumber || "",
+              it.condition || "NM",
+              it.finish || "Normal",
+              it.language || "EN",
+              it.qty || 1,
+              it.ckdUsd != null ? Number(it.ckdUsd).toFixed(2) : "",
+              it.rate != null ? it.rate : "",
+              it.unitThb || 0,
+              it.lineThb || 0,
+              idx === 0 ? ship.deliveryFee : "",
+              idx === 0 ? (ship.deliveryDiscount > 0 ? -ship.deliveryDiscount : 0) : "",
+              idx === 0 ? o.totalThb || ship.grandTotal : ""
+            ]
+              .map(escapeCsvCell)
+              .join(",")
+          );
+        });
+      }
+      // UTF-8 BOM ensures Thai text renders cleanly in Google Sheets & Excel
+      downloadCsv("\uFEFF" + rows.join("\r\n") + "\r\n", `approved-orders-${todayIso()}.csv`);
+      toast(`Exported ${approved.length} approved order(s) to CSV for Google Sheets!`, "success");
+    });
+
+    dom.btnClearCancelledOrders.addEventListener("click", async () => {
+      const cnt = state.orders.filter((o) => o.status === "cancelled").length;
+      if (cnt === 0) return;
+      if (!window.confirm(`Permanently delete all ${cnt} cancelled order(s) from database?`)) return;
+
+      if (state.backendMode === "cloudflare") {
+        const res = await fetch("/api/orders", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json; charset=utf-8" },
+          body: JSON.stringify({ clearCancelled: true })
+        });
+        if (!res.ok) {
+          toast("Could not clear cancelled orders.", "error");
+          return;
+        }
+        await loadOrders();
+      } else {
+        state.orders = state.orders.filter((o) => o.status !== "cancelled");
+        await persistLocalOrders();
+      }
+      renderOrdersDrawer();
+      toast(`Deleted ${cnt} cancelled order(s).`, "info");
+    });
+
     dom.ordersList.addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-order-act]");
       if (!btn) return;
@@ -4039,6 +4138,29 @@
       const orderCode = btn.dataset.orderCode;
       const order = state.orders.find((o) => o.orderCode === orderCode);
       if (!order) return;
+
+      if (action === "delete") {
+        if (!window.confirm(`Permanently delete cancelled order ${orderCode}?`)) return;
+        if (state.backendMode === "cloudflare") {
+          const res = await fetch("/api/orders", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json; charset=utf-8" },
+            body: JSON.stringify({ orderCode })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            toast(data.error || "Delete failed.", "error");
+            return;
+          }
+          await loadOrders();
+        } else {
+          state.orders = state.orders.filter((o) => o.orderCode !== orderCode);
+          await persistLocalOrders();
+        }
+        renderOrdersDrawer();
+        toast(`Deleted order ${orderCode}.`, "info");
+        return;
+      }
 
       if (action === "approve" && !window.confirm(`Approve ${orderCode} (${formatThb(order.totalThb)}) and deduct stock from shop?`)) {
         return;

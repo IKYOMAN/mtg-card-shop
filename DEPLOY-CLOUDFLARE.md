@@ -64,4 +64,15 @@ gh repo create mtg-card-shop --private --source=. --push
   - Click **`⏸ ติดจอง`** while waiting for PromptPay transfer (shows `ติดจอง` on the shop so nobody else adds it).
   - Click **`✓ อนุมัติ & ตัดสต็อก`** once paid to permanently deduct stock.
   - Click **`✕ ยกเลิก`** to cancel (and automatically release any held cards back to `For Sale`).
-- **Sync Card Kingdom Prices:** Run your local `start-market.bat`, click **`Sync CKD Prices`** (locked cards are skipped automatically!), click **`Export CSV`**, then click **`Import CSV`** on your live Cloudflare Seller Manager to push fresh CKD prices to D1!
+- **Sync Card Kingdom Prices Automatically (Every 2 Hours — 100% Free via GitHub Actions):**
+  1. In your GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**, add two secrets:
+     - **`SHOP_URL`**: your live Worker URL (e.g. `https://mtg-card-shop.<your-subdomain>.workers.dev`, no trailing slash)
+     - **`SYNC_SECRET`**: your **`SELLER_PASSWORD`** (or a separate `SYNC_SECRET` if you also set it in Cloudflare Worker Secrets)
+  2. Go to the **Actions** tab → **Auto Sync Card Kingdom Prices** → click **Run workflow** to test immediately!
+  3. From then on, it automatically updates changed Card Kingdom prices every **2 hours**, skips all **`Price Locked`** cards, and **never alters existing Pending or Approved orders**. *(To switch to hourly, change `'0 */2 * * *'` to `'0 * * * *'` in `.github/workflows/sync-ckd-prices.yml`.)*
+
+- **Auto-Log Approved Orders to Google Sheets (Optional — 2-Minute Setup):**
+  1. Create a Google Sheet → click **Extensions → Apps Script**.
+  2. Paste the code from `scripts/google-sheets-webhook.gs`, save, and click **Deploy → New deployment → Web app** (`Execute as: Me`, `Who has access: Anyone`).
+  3. Copy the Web App URL (`https://script.google.com/macros/s/.../exec`) and add it as a secret named **`GOOGLE_SHEET_WEBHOOK_URL`** in Cloudflare Worker → **Settings → Variables and Secrets**.
+  4. Every time you click **`✓ อนุมัติ & ตัดสต็อก`**, the order is automatically appended into both **`Orders Summary`** and **`Order Items`** tabs in your Google Sheet! *(Or click **`Export CSV`** anytime inside the Seller Orders drawer.)*

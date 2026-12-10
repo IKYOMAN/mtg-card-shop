@@ -6,13 +6,15 @@ import * as authApi from "../functions/api/auth.js";
 import * as configApi from "../functions/api/config.js";
 import * as cardsApi from "../functions/api/cards.js";
 import * as ordersApi from "../functions/api/orders.js";
+import * as syncPricesApi from "../functions/api/sync-prices.js";
 
 const ROUTES = {
   "/api/info": infoApi,
   "/api/auth": authApi,
   "/api/config": configApi,
   "/api/cards": cardsApi,
-  "/api/orders": ordersApi
+  "/api/orders": ordersApi,
+  "/api/sync-prices": syncPricesApi
 };
 
 const METHOD_MAP = {

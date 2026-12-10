@@ -266,7 +266,39 @@ export async function onRequestPatch(context) {
           .bind(nowIso, orderCode)
       );
       await db.batch(stmts);
-      return jsonResponse({ ok: true, status: "approved", orderCode });
+
+      // Optional: Auto-append approved order to Google Sheets via Apps Script Web App URL
+      const sheetWebhook = String(context.env.GOOGLE_SHEET_WEBHOOK_URL || "").trim();
+      if (sheetWebhook && sheetWebhook.startsWith("https://")) {
+        const subThb = items.reduce((s, it) => s + Number(it.lineThb || 0), 0);
+        const deliveryFee = 40;
+        const deliveryDiscount = subThb > 1000 ? 40 : 0;
+        const sheetPayload = {
+          orderCode,
+          createdAt: order.created_at || "",
+          approvedAt: nowIso,
+          buyerContact: order.buyer_contact || "",
+          totalQty: Number(order.total_qty) || 0,
+          subtotalThb: subThb,
+          deliveryFee,
+          deliveryDiscount,
+          totalThb: Number(order.total_thb) || 0,
+          totalUsd: Number(order.total_usd) || 0,
+          items
+        };
+        const pushPromise = fetch(sheetWebhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(sheetPayload)
+        }).catch(() => {});
+        if (context.ctx && typeof context.ctx.waitUntil === "function") {
+          context.ctx.waitUntil(pushPromise);
+        } else {
+          await pushPromise;
+        }
+      }
+
+      return jsonResponse({ ok: true, status: "approved", orderCode, sheetSynced: Boolean(sheetWebhook) });
     }
 
     if (action === "hold") {
@@ -316,5 +348,39 @@ export async function onRequestPatch(context) {
     return jsonResponse({ ok: false, error: "Unhandled action" }, 400);
   } catch (err) {
     return jsonResponse({ ok: false, error: err?.message || "Order update failed" }, 500);
+  }
+}
+
+// Seller-only: Permanently delete a cancelled order (or bulk-clear all cancelled orders)
+export async function onRequestDelete(context) {
+  const denied = await requireSeller(context);
+  if (denied) return denied;
+
+  try {
+    const db = context.env.DB;
+    await ensureSchema(db);
+    const body = await context.request.json().catch(() => ({}));
+    const url = new URL(context.request.url);
+    const orderCode = String(body.orderCode || url.searchParams.get("orderCode") || "").trim();
+
+    if (body.clearCancelled) {
+      const res = await db.prepare("DELETE FROM orders WHERE status = 'cancelled'").run();
+      return jsonResponse({ ok: true, deleted: res.meta?.changes || 0 });
+    }
+
+    if (!orderCode) {
+      return jsonResponse({ ok: false, error: "Missing orderCode" }, 400);
+    }
+
+    const res = await db
+      .prepare("DELETE FROM orders WHERE order_code = ? AND status = 'cancelled'")
+      .bind(orderCode)
+      .run();
+    if (!res.meta?.changes) {
+      return jsonResponse({ ok: false, error: "Only cancelled orders can be deleted (or order not found)." }, 400);
+    }
+    return jsonResponse({ ok: true, deleted: 1, orderCode });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err?.message || "Delete order failed" }, 500);
   }
 }

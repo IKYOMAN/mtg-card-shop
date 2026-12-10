@@ -3453,6 +3453,13 @@ body.public-buyer-only .perspective-switch {
   gap: 9px;
   background: var(--bg-surface);
 }
+.orders-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .orders-tabs {
   display: flex;
   gap: 6px;

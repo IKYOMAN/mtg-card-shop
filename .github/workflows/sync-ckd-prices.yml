@@ -1,0 +1,27 @@
+name: Auto Sync Card Kingdom Prices
+
+on:
+  schedule:
+    # Runs automatically every 2 hours (12x/day, ~360 min/mo — well inside GitHub's 2,000 free min/mo)
+    # Change '0 */2 * * *' to '0 * * * *' for hourly, or '0 23 * * *' for daily 06:00 AM Bangkok time
+    - cron: '0 */2 * * *'
+  workflow_dispatch: # Allows clicking "Run workflow" manually anytime in GitHub Actions!
+
+jobs:
+  sync-ckd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sync live Card Kingdom USD prices to Cloudflare D1
+        env:
+          SHOP_URL: ${{ secrets.SHOP_URL }}
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+        run: node scripts/sync-ckd-prices.mjs

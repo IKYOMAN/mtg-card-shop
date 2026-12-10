@@ -848,10 +848,16 @@
 
     <div class="orders-toolbar">
       <input type="search" class="input-sm" id="orderSearchInput" data-i18n-placeholder="orderSearchPlaceholder" placeholder="ค้นหา Order ID (ORD-...) หรือชื่อผู้ซื้อ..." autocomplete="off" />
-      <div class="orders-tabs" id="orderStatusTabs">
-        <button type="button" class="chip chip-sm active" data-order-tab="pending"><span data-i18n="orderTabPending">รอตรวจ</span> (<span id="orderPendingTabCount">0</span>)</button>
-        <button type="button" class="chip chip-sm" data-order-tab="approved" data-i18n="orderTabApproved">อนุมัติแล้ว</button>
-        <button type="button" class="chip chip-sm" data-order-tab="cancelled" data-i18n="orderTabCancelled">ยกเลิก</button>
+      <div class="orders-tabs-row">
+        <div class="orders-tabs" id="orderStatusTabs">
+          <button type="button" class="chip chip-sm active" data-order-tab="pending"><span data-i18n="orderTabPending">รอตรวจ</span> (<span id="orderPendingTabCount">0</span>)</button>
+          <button type="button" class="chip chip-sm" data-order-tab="approved" data-i18n="orderTabApproved">อนุมัติแล้ว</button>
+          <button type="button" class="chip chip-sm" data-order-tab="cancelled" data-i18n="orderTabCancelled">ยกเลิก</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn-pill btn-pill-soft btn-xs" id="btnExportApprovedOrders" data-i18n="exportApprovedCsv" title="Export approved orders as CSV for Google Sheets">Export CSV</button>
+          <button type="button" class="btn-pill btn-danger-pill btn-xs hidden" id="btnClearCancelledOrders" data-i18n="clearCancelledBtn">ลบที่ยกเลิกทั้งหมด</button>
+        </div>
       </div>
     </div>
 
