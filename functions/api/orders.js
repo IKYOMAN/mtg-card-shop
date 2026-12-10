@@ -90,6 +90,13 @@ export async function onRequestPost(context) {
       return jsonResponse({ ok: false, error: "No valid available cards found in order" }, 400);
     }
 
+    const DELIVERY_FEE_THB = 40;
+    const FREE_DELIVERY_MIN_THB = 1000;
+    const subtotalThb = totalThb;
+    const deliveryFee = DELIVERY_FEE_THB;
+    const deliveryDiscount = subtotalThb > FREE_DELIVERY_MIN_THB ? DELIVERY_FEE_THB : 0;
+    const grandTotalThb = subtotalThb + deliveryFee - deliveryDiscount;
+
     const orderCode = generateOrderCode();
     const createdAt = new Date().toISOString();
 
@@ -103,7 +110,7 @@ export async function onRequestPost(context) {
         buyerContact,
         JSON.stringify(verifiedItems),
         totalQty,
-        totalThb,
+        grandTotalThb,
         Math.round(totalUsd * 100) / 100,
         createdAt
       )
@@ -116,7 +123,10 @@ export async function onRequestPost(context) {
         buyerContact,
         items: verifiedItems,
         totalQty,
-        totalThb,
+        subtotalThb,
+        deliveryFee,
+        deliveryDiscount,
+        totalThb: grandTotalThb,
         totalUsd: Math.round(totalUsd * 100) / 100,
         status: "pending",
         createdAt

@@ -11,6 +11,8 @@
   "use strict";
 
   const SCROLL_BATCH_SIZE = 30;
+  const DELIVERY_FEE_THB = 40;
+  const FREE_DELIVERY_MIN_THB = 1000;
   const SCRYFALL_CACHE_KEY = "arcane_exchange_scryfall_v2";
   const CK_CACHE_KEY = "arcane_exchange_ck_v1";
   const LOCAL_CSV_KEY = "arcane_exchange_local_csv_v2";
@@ -120,6 +122,8 @@
       buyerContactPlaceholder: "เช่น Line: @myname",
       cartItemsLabel: "จำนวนในตะกร้า",
       cartCkdRefLabel: "อ้างอิง Card Kingdom",
+      cartDeliveryLabel: "ค่าจัดส่ง",
+      cartDeliveryDiscountLabel: "ส่วนลดค่าจัดส่ง (เกิน 1,000 ส่งฟรี)",
       cartTotalLabel: "ยอดรวมทั้งหมด",
       cartClear: "ล้างตะกร้า",
       cartCheckout: "ยืนยันสั่งซื้อ & คัดลอกรายการ",
@@ -237,6 +241,8 @@
       buyerContactPlaceholder: "e.g. Line: @myname",
       cartItemsLabel: "Items in Cart",
       cartCkdRefLabel: "Card Kingdom Reference",
+      cartDeliveryLabel: "Delivery Fee",
+      cartDeliveryDiscountLabel: "Delivery Discount (Over ฿1,000 Free)",
       cartTotalLabel: "Total to Pay",
       cartClear: "Clear",
       cartCheckout: "Place Order & Copy",
@@ -467,6 +473,10 @@
     buyerContactInput: $("buyerContactInput"),
     cartSummaryQty: $("cartSummaryQty"),
     cartSummaryUsd: $("cartSummaryUsd"),
+    cartDeliveryRow: $("cartDeliveryRow"),
+    cartSummaryDelivery: $("cartSummaryDelivery"),
+    cartDiscountRow: $("cartDiscountRow"),
+    cartSummaryDiscount: $("cartSummaryDiscount"),
     cartSummaryThb: $("cartSummaryThb"),
     btnCartClear: $("btnCartClear"),
     btnCartCheckout: $("btnCartCheckout"),
@@ -1496,6 +1506,19 @@
     return items;
   }
 
+  function computeDeliverySummary(subtotalThb, itemCount) {
+    if (!itemCount || itemCount <= 0) {
+      return { deliveryFee: 0, deliveryDiscount: 0, grandTotal: 0 };
+    }
+    const deliveryFee = DELIVERY_FEE_THB;
+    const deliveryDiscount = subtotalThb > FREE_DELIVERY_MIN_THB ? DELIVERY_FEE_THB : 0;
+    return {
+      deliveryFee,
+      deliveryDiscount,
+      grandTotal: subtotalThb + deliveryFee - deliveryDiscount
+    };
+  }
+
   function buildOrderText(items, orderCode = "") {
     const buyerNote = dom.buyerContactInput.value.trim();
     const lines = ["=== ร้านดูเถื่อน(แต่ของจิงนะ) — MTG Card Shop ORDER ==="];
@@ -1522,10 +1545,15 @@
       );
     }
 
+    const ship = computeDeliverySummary(totalThb, totalQty);
     lines.push("");
     lines.push(`Total Items: ${totalQty} card(s)`);
     lines.push(`CKD Ref: ${formatUsd(totalUsd)}`);
-    lines.push(`TOTAL: ${formatThb(totalThb)}`);
+    lines.push(`Delivery Fee: ${formatThb(ship.deliveryFee)}`);
+    if (ship.deliveryDiscount > 0) {
+      lines.push(`Delivery Discount (เกิน 1,000 ส่งฟรี): -${formatThb(ship.deliveryDiscount)}`);
+    }
+    lines.push(`TOTAL: ${formatThb(ship.grandTotal)}`);
     return lines.join("\n");
   }
 
@@ -2446,9 +2474,13 @@
         .join("");
     }
 
+    const ship = computeDeliverySummary(totalThb, totalQty);
     dom.cartSummaryQty.textContent = `${totalQty} card${totalQty === 1 ? "" : "s"} (${items.length} unique)`;
     dom.cartSummaryUsd.textContent = formatUsd(totalUsd);
-    dom.cartSummaryThb.textContent = formatThb(totalThb);
+    dom.cartSummaryDelivery.textContent = formatThb(ship.deliveryFee);
+    dom.cartDiscountRow.classList.toggle("hidden", ship.deliveryDiscount <= 0);
+    dom.cartSummaryDiscount.textContent = `-${formatThb(ship.deliveryDiscount)}`;
+    dom.cartSummaryThb.textContent = formatThb(ship.grandTotal);
     dom.btnCartCheckout.disabled = items.length === 0;
     dom.btnCartClear.disabled = items.length === 0;
   }
@@ -3765,11 +3797,12 @@
       if (items.length === 0) return;
 
       const previewQty = items.reduce((s, i) => s + i.qty, 0);
-      const previewThb = items.reduce((s, i) => s + (getCardPricing(i.card).thb || 0) * i.qty, 0);
+      const previewSubThb = items.reduce((s, i) => s + (getCardPricing(i.card).thb || 0) * i.qty, 0);
+      const previewShip = computeDeliverySummary(previewSubThb, previewQty);
       const confirmMsg =
         state.lang === "th"
-          ? `ยืนยันสร้างออเดอร์จำนวน ${previewQty} ใบ ยอดรวม ${formatThb(previewThb)} และคัดลอกรายการสั่งซื้อใช่หรือไม่?`
-          : `Confirm placing order for ${previewQty} card(s) totaling ${formatThb(previewThb)} and copying the order summary?`;
+          ? `ยืนยันสร้างออเดอร์จำนวน ${previewQty} ใบ ยอดรวมสุทธิ ${formatThb(previewShip.grandTotal)} และคัดลอกรายการสั่งซื้อใช่หรือไม่?`
+          : `Confirm placing order for ${previewQty} card(s) totaling ${formatThb(previewShip.grandTotal)} and copying the order summary?`;
       if (!window.confirm(confirmMsg)) return;
 
       const buyerContact = dom.buyerContactInput.value.trim();
@@ -3816,6 +3849,12 @@
           lines.push("");
           lines.push(`Total Items: ${ord.totalQty} card(s)`);
           lines.push(`CKD Ref: ${formatUsd(ord.totalUsd)}`);
+          const ordDeliveryFee = ord.deliveryFee != null ? ord.deliveryFee : DELIVERY_FEE_THB;
+          const ordDiscount = ord.deliveryDiscount != null ? ord.deliveryDiscount : 0;
+          lines.push(`Delivery Fee: ${formatThb(ordDeliveryFee)}`);
+          if (ordDiscount > 0) {
+            lines.push(`Delivery Discount (เกิน 1,000 ส่งฟรี): -${formatThb(ordDiscount)}`);
+          }
           lines.push(`TOTAL: ${formatThb(ord.totalThb)}`);
           orderSummary = lines.join("\n");
         } else {
@@ -3840,14 +3879,18 @@
             };
           });
           const totalQty = verifiedItems.reduce((s, i) => s + i.qty, 0);
-          const totalThb = verifiedItems.reduce((s, i) => s + i.lineThb, 0);
+          const subThb = verifiedItems.reduce((s, i) => s + i.lineThb, 0);
+          const ship = computeDeliverySummary(subThb, totalQty);
           const totalUsd = verifiedItems.reduce((s, i) => s + (i.ckdUsd || 0) * i.qty, 0);
           state.orders.unshift({
             orderCode,
             buyerContact,
             items: verifiedItems,
             totalQty,
-            totalThb,
+            subtotalThb: subThb,
+            deliveryFee: ship.deliveryFee,
+            deliveryDiscount: ship.deliveryDiscount,
+            totalThb: ship.grandTotal,
             totalUsd: Math.round(totalUsd * 100) / 100,
             status: "pending",
             createdAt: new Date().toISOString(),

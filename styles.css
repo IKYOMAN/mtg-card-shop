@@ -2663,7 +2663,8 @@ body[data-perspective="buyer"] .card-art-wrap .card-status-ribbon {
 }
 .drawer-totals { display: flex; flex-direction: column; gap: 5px; }
 .total-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); }
-.total-row-main { font-size: 15px; color: var(--text); font-weight: 700; }
+.total-row-discount { color: var(--buy); font-weight: 700; }
+.total-row-main { font-size: 15px; color: var(--text); font-weight: 700; margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--border); }
 .thb-highlight { font-size: 22px; font-weight: 800; color: var(--primary); }
 .drawer-actions { display: flex; gap: 8px; }
 .drawer-actions .btn-pill-primary { flex: 1; }
