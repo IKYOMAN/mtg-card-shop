@@ -1,0 +1,18 @@
+# Local caches & backups (DO NOT commit 69MB raw pricelist!)
+.ck-pricelist-raw.json
+.ck-prices-cache.json
+*.bak
+.wrangler/
+node_modules/
+.dev.vars
+
+# Keep private local CSV & orders out of public Git repos
+archidekt-collection-export-*.csv
+orders-local.json
+shop-config.json
+initial-data.js
+
+# Unused scratch photos
+shubean.jpg
+shuprofile.jpg
+artwork.jpg

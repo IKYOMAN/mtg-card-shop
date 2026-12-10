@@ -1,0 +1,310 @@
+import {
+  computeCardPriceServer,
+  ensureSchema,
+  jsonResponse,
+  readShopConfig,
+  requireSeller
+} from "../_lib/auth.js";
+
+function generateOrderCode() {
+  const now = new Date();
+  const yy = String(now.getUTCFullYear()).slice(-2);
+  const mm = String(now.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(now.getUTCDate()).padStart(2, "0");
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let rand = "";
+  const buf = new Uint8Array(4);
+  crypto.getRandomValues(buf);
+  for (let i = 0; i < 4; i++) rand += chars[buf[i] % chars.length];
+  return `ORD-${yy}${mm}${dd}-${rand}`;
+}
+
+// Public: Buyer creates a Method 2 Timestamped Pending Order (does NOT deduct stock — 100% troll-proof!)
+export async function onRequestPost(context) {
+  try {
+    const db = context.env.DB;
+    await ensureSchema(db);
+    const body = await context.request.json().catch(() => null);
+    if (!body || !Array.isArray(body.items) || body.items.length === 0) {
+      return jsonResponse({ ok: false, error: "Cart is empty" }, 400);
+    }
+    if (body.items.length > 60) {
+      return jsonResponse({ ok: false, error: "Too many items in one order (max 60)" }, 400);
+    }
+
+    const buyerContact = String(body.buyerContact || "").trim().slice(0, 120);
+    const config = await readShopConfig(db);
+
+    const verifiedItems = [];
+    let totalQty = 0;
+    let totalThb = 0;
+    let totalUsd = 0;
+
+    for (const reqItem of body.items) {
+      const qty = Math.max(1, Math.min(20, parseInt(reqItem.qty, 10) || 1));
+      let row = null;
+      if (reqItem.stableKey) {
+        row = await db.prepare("SELECT * FROM cards WHERE stable_key = ?").bind(String(reqItem.stableKey)).first();
+      } else if (reqItem.id) {
+        row = await db.prepare("SELECT * FROM cards WHERE id = ?").bind(Number(reqItem.id)).first();
+      }
+      if (!row) continue;
+      if (row.sale_status !== "for_sale" || Number(row.quantity) <= 0) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: `"${row.name}" is currently unavailable (sold or on hold). Please refresh your cart.`
+          },
+          409
+        );
+      }
+
+      const clampedQty = Math.min(qty, Number(row.quantity));
+      // Server recalculates prices directly from D1 — impossible to tamper in browser!
+      const p = computeCardPriceServer(row, config);
+      const unitThb = p.thb || 0;
+      const lineThb = unitThb * clampedQty;
+
+      verifiedItems.push({
+        cardId: row.id,
+        stableKey: row.stable_key,
+        name: row.name,
+        editionCode: (row.edition_code || "").toUpperCase(),
+        collectorNumber: row.collector_number || "",
+        condition: row.condition || "NM",
+        finish: row.finish || "Normal",
+        language: row.language || "EN",
+        qty: clampedQty,
+        ckdUsd: p.ckdUsd,
+        rate: p.rate,
+        isCustomThb: p.isCustomThb,
+        unitThb,
+        lineThb
+      });
+      totalQty += clampedQty;
+      totalThb += lineThb;
+      totalUsd += (p.ckdUsd || 0) * clampedQty;
+    }
+
+    if (verifiedItems.length === 0) {
+      return jsonResponse({ ok: false, error: "No valid available cards found in order" }, 400);
+    }
+
+    const orderCode = generateOrderCode();
+    const createdAt = new Date().toISOString();
+
+    await db
+      .prepare(
+        `INSERT INTO orders (order_code, buyer_contact, items_json, total_qty, total_thb, total_usd, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`
+      )
+      .bind(
+        orderCode,
+        buyerContact,
+        JSON.stringify(verifiedItems),
+        totalQty,
+        totalThb,
+        Math.round(totalUsd * 100) / 100,
+        createdAt
+      )
+      .run();
+
+    return jsonResponse({
+      ok: true,
+      order: {
+        orderCode,
+        buyerContact,
+        items: verifiedItems,
+        totalQty,
+        totalThb,
+        totalUsd: Math.round(totalUsd * 100) / 100,
+        status: "pending",
+        createdAt
+      }
+    });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err?.message || "Order creation failed" }, 500);
+  }
+}
+
+// Seller-only: List all orders with live stock status per item (First-Come, First-Served queue)
+export async function onRequestGet(context) {
+  const denied = await requireSeller(context);
+  if (denied) return denied;
+
+  try {
+    const db = context.env.DB;
+    await ensureSchema(db);
+
+    const { results: orderRows } = await db
+      .prepare(
+        `SELECT * FROM orders
+         ORDER BY
+           CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END ASC,
+           CASE status WHEN 'pending' THEN created_at ELSE '' END ASC,
+           created_at DESC
+         LIMIT 200`
+      )
+      .all();
+
+    const { results: cardRows } = await db
+      .prepare("SELECT id, stable_key, quantity, sale_status FROM cards")
+      .all();
+    const stockByKey = new Map();
+    for (const c of cardRows || []) {
+      stockByKey.set(c.stable_key, { quantity: Number(c.quantity) || 0, saleStatus: c.sale_status });
+    }
+
+    const orders = (orderRows || []).map((o) => {
+      let items = [];
+      try {
+        items = JSON.parse(o.items_json || "[]");
+      } catch {}
+      const enriched = items.map((it) => {
+        const live = stockByKey.get(it.stableKey);
+        return {
+          ...it,
+          liveQty: live ? live.quantity : 0,
+          liveStatus: live ? live.saleStatus : "missing"
+        };
+      });
+      return {
+        id: o.id,
+        orderCode: o.order_code,
+        buyerContact: o.buyer_contact || "",
+        items: enriched,
+        totalQty: Number(o.total_qty) || 0,
+        totalThb: Number(o.total_thb) || 0,
+        totalUsd: Number(o.total_usd) || 0,
+        status: o.status || "pending",
+        sellerNote: o.seller_note || "",
+        createdAt: o.created_at || "",
+        resolvedAt: o.resolved_at || ""
+      };
+    });
+
+    return jsonResponse({ ok: true, orders });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err?.message || "Failed to load orders" }, 500);
+  }
+}
+
+// Seller-only: Approve (deduct stock atomically), Hold cards (ติดจอง), or Cancel order
+export async function onRequestPatch(context) {
+  const denied = await requireSeller(context);
+  if (denied) return denied;
+
+  try {
+    const db = context.env.DB;
+    await ensureSchema(db);
+    const body = await context.request.json().catch(() => ({}));
+    const orderCode = String(body.orderCode || "").trim();
+    const action = String(body.action || "").trim();
+    if (!orderCode || !["approve", "hold", "cancel", "reopen"].includes(action)) {
+      return jsonResponse({ ok: false, error: "Invalid orderCode or action" }, 400);
+    }
+
+    const order = await db.prepare("SELECT * FROM orders WHERE order_code = ?").bind(orderCode).first();
+    if (!order) return jsonResponse({ ok: false, error: "Order not found" }, 404);
+
+    let items = [];
+    try {
+      items = JSON.parse(order.items_json || "[]");
+    } catch {}
+
+    const nowIso = new Date().toISOString();
+
+    if (action === "approve") {
+      if (order.status === "approved") {
+        return jsonResponse({ ok: false, error: "Order is already approved" }, 400);
+      }
+      // Verify live stock first unless force=true
+      const shortages = [];
+      const stmts = [];
+      for (const it of items) {
+        const card = await db.prepare("SELECT * FROM cards WHERE stable_key = ?").bind(it.stableKey).first();
+        const curQty = card ? Number(card.quantity) || 0 : 0;
+        if (curQty < it.qty) {
+          shortages.push(`${it.name} (need ${it.qty}, have ${curQty})`);
+        }
+        if (card) {
+          const nextQty = Math.max(0, curQty - it.qty);
+          const nextStatus = nextQty === 0 ? "unlisted" : card.sale_status === "hold" ? "for_sale" : card.sale_status;
+          stmts.push(
+            db
+              .prepare("UPDATE cards SET quantity = ?, sale_status = ?, updated_at = datetime('now') WHERE id = ?")
+              .bind(nextQty, nextStatus, card.id)
+          );
+        }
+      }
+
+      if (shortages.length > 0 && !body.force) {
+        return jsonResponse(
+          {
+            ok: false,
+            code: "INSUFFICIENT_STOCK",
+            shortages,
+            error: `Insufficient stock: ${shortages.join(", ")}`
+          },
+          409
+        );
+      }
+
+      stmts.push(
+        db
+          .prepare("UPDATE orders SET status = 'approved', resolved_at = ? WHERE order_code = ?")
+          .bind(nowIso, orderCode)
+      );
+      await db.batch(stmts);
+      return jsonResponse({ ok: true, status: "approved", orderCode });
+    }
+
+    if (action === "hold") {
+      const stmts = [];
+      for (const it of items) {
+        stmts.push(
+          db
+            .prepare(
+              "UPDATE cards SET sale_status = 'hold', updated_at = datetime('now') WHERE stable_key = ? AND sale_status = 'for_sale' AND quantity > 0"
+            )
+            .bind(it.stableKey)
+        );
+      }
+      if (stmts.length > 0) await db.batch(stmts);
+      return jsonResponse({ ok: true, held: items.length, orderCode });
+    }
+
+    if (action === "cancel") {
+      const stmts = [
+        db
+          .prepare("UPDATE orders SET status = 'cancelled', resolved_at = ? WHERE order_code = ?")
+          .bind(nowIso, orderCode)
+      ];
+      if (body.releaseHolds) {
+        for (const it of items) {
+          stmts.push(
+            db
+              .prepare(
+                "UPDATE cards SET sale_status = 'for_sale', updated_at = datetime('now') WHERE stable_key = ? AND sale_status = 'hold' AND quantity > 0"
+              )
+              .bind(it.stableKey)
+          );
+        }
+      }
+      await db.batch(stmts);
+      return jsonResponse({ ok: true, status: "cancelled", orderCode });
+    }
+
+    if (action === "reopen") {
+      await db
+        .prepare("UPDATE orders SET status = 'pending', resolved_at = '' WHERE order_code = ?")
+        .bind(orderCode)
+        .run();
+      return jsonResponse({ ok: true, status: "pending", orderCode });
+    }
+
+    return jsonResponse({ ok: false, error: "Unhandled action" }, 400);
+  } catch (err) {
+    return jsonResponse({ ok: false, error: err?.message || "Order update failed" }, 500);
+  }
+}

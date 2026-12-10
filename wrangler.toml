@@ -1,0 +1,11 @@
+name = "mtg-card-shop"
+compatibility_date = "2025-12-01"
+pages_build_output_dir = "."
+
+# Attach your Cloudflare D1 database (create in Cloudflare Dashboard -> Workers & Pages -> D1)
+# Replace database_id below with your real D1 database UUID before deploying with Wrangler,
+# or bind DB directly in Cloudflare Pages -> Settings -> Bindings -> D1 database (Variable name: DB).
+[[d1_databases]]
+binding = "DB"
+database_name = "mtg-card-shop-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"

@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ร้านดูเถื่อน(แต่ของจิงนะ) — MTG Card Shop</title>
+  <link rel="icon" type="image/jpeg" href="shop-profile.jpg" />
+  <!-- Title Display: Plus Jakarta Sans | Body EN/Num: HarmonyOS Sans | Thai: LINE Seed Sans TH -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Anyexyz/HarmonyOS-Sans@main/common.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lazywasabi/thai-web-fonts@7/fonts/LINESeedSansTH/LINESeedSansTH.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-perspective="seller">
+  <!-- Clean Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-emblem">
+            <img src="shop-profile.jpg" alt="ร้านดูเถื่อน(แต่ของจิงนะ)" />
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">ร้านดูเถื่อน(แต่ของจิงนะ)</span>
+            <span class="brand-sub">MTG Card Shop · CKD → THB</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Floating Pill Perspective Switcher -->
+      <nav class="perspective-switch" role="tablist" aria-label="Switch perspective">
+        <button class="persp-btn active" data-perspective="seller" role="tab" aria-selected="true">
+          <span data-i18n="navSeller">จัดการร้าน (Seller)</span>
+        </button>
+        <button class="persp-btn" data-perspective="buyer" role="tab" aria-selected="false">
+          <span data-i18n="navBuyer">หน้าร้านซื้อการ์ด (Buyer)</span>
+          <span class="persp-count" id="buyerShopCountBadge">0</span>
+        </button>
+      </nav>
+
+      <!-- Right Pill Actions -->
+      <div class="topbar-actions">
+        <!-- Buyer Cart Pill -->
+        <button class="pill-cart buyer-only" id="btnOpenCart" title="Shopping Cart">
+          <span class="pill-cart-icon">
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          </span>
+          <strong id="cartCountBadge">0</strong>
+          <span class="pill-cart-thb" id="cartTotalChip">฿0</span>
+        </button>
+
+        <!-- Seller Quick Pills -->
+        <button class="btn-pill btn-pill-soft seller-only" id="btnOpenOrders" title="View customer pending orders">
+          <span data-i18n="ordersBtn">ออเดอร์</span>
+          <span class="orders-badge hidden" id="pendingOrdersBadge">0</span>
+        </button>
+
+        <button class="btn-pill btn-pill-soft seller-only" id="btnSyncPrices" title="Sync latest Card Kingdom prices">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span id="syncPricesLabel">Sync CKD</span>
+        </button>
+
+        <label class="btn-pill btn-pill-soft seller-only" for="csvFileInput" title="Import .csv file">
+          <span>Import CSV</span>
+        </label>
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" hidden />
+
+        <button class="btn-pill btn-pill-soft seller-only" id="btnExportCsv" title="Export .csv file">
+          <span>Export CSV</span>
+        </button>
+
+        <button class="btn-pill btn-pill-primary seller-only" id="btnOpenAddModal">
+          <span data-i18n="addCard">+ เพิ่มการ์ดใหม่</span>
+        </button>
+
+        <!-- EN / TH Language Switcher -->
+        <div class="lang-switch" id="langSwitch" role="group" aria-label="Change language">
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn active" data-lang="th">TH</button>
+        </div>
+
+        <button class="btn-circle" id="btnThemeToggle" title="Toggle light / dark theme" aria-label="Toggle theme">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+
+        <button class="btn-circle hidden" id="btnOpenSellerLogin" title="Seller Login" aria-label="Seller Login">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+        <button class="btn-pill btn-pill-soft btn-xs hidden" id="btnSellerLogout" title="Log out of Seller Manager">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Full-Width Faded Background Art (shubean.jpg with Gradient Opacity) -->
+  <div class="hero-art-backdrop" aria-hidden="true"></div>
+
+  <!-- Soft Pastel Hero Banner -->
+  <section class="hero-banner">
+    <div class="hero-inner">
+      <div class="hero-left">
+        <h1 class="hero-title seller-only">MTG Trading Card</h1>
+        <h1 class="hero-title buyer-only">MTG Card Shop</h1>
+
+        <!-- Seller Stats Row -->
+        <div class="hero-stats seller-only">
+          <div class="hero-stat">
+            <strong id="countAll">0</strong>
+            <span>Cards in Total</span>
+          </div>
+          <div class="hero-stat">
+            <strong id="countForSale">0</strong>
+            <span>For Sale</span>
+          </div>
+          <div class="hero-stat">
+            <strong class="stat-accent" id="kpiForSaleThb">฿0</strong>
+            <span>Listed (<span id="kpiForSaleUsd">$0.00</span>)</span>
+          </div>
+        </div>
+
+        <!-- Buyer Stats Row -->
+        <div class="hero-stats buyer-only">
+          <div class="hero-stat">
+            <strong id="buyerAvailableCount">0</strong>
+            <span data-i18n="cardsAvailable">Cards Available</span>
+          </div>
+          <div class="hero-stat">
+            <strong class="stat-accent" id="buyerHeroRate">CKD</strong>
+            <span data-i18n="rateToBaht">Rate to Baht (฿)</span>
+          </div>
+        </div>
+
+        <!-- Database Connection Subtitle -->
+        <div class="hero-db-line seller-only" id="dbStatusBadge">
+          <span class="db-dot" id="dbStatusDot"></span>
+          <span id="dbFilename">กำลังโหลดฐานข้อมูล CSV...</span>
+        </div>
+        <div class="hero-db-line buyer-only" id="buyerPricingSubtitle">
+          ราคาอ้างอิงจาก Card Kingdom USD เป็นเงินบาท (฿)
+        </div>
+      </div>
+
+      <!-- Hero Right Action Cluster -->
+      <div class="hero-right">
+        <!-- Seller Rate Control Pill Box -->
+        <div class="rate-control-bar seller-only">
+          <div class="rate-formula">
+            <span class="rate-label">CKD ×</span>
+            <input type="number" id="globalRateInput" class="rate-input" min="1" max="200" step="0.5" value="25" aria-label="Card Kingdom multiply rate to Baht" />
+            <span class="rate-eq">= <strong>฿</strong></span>
+          </div>
+          <div class="rate-presets" id="ratePresets">
+            <button class="rate-chip" data-rate="22">×22</button>
+            <button class="rate-chip" data-rate="25">×25</button>
+            <button class="rate-chip" data-rate="28">×28</button>
+            <button class="rate-chip" data-rate="30">×30</button>
+            <button class="rate-chip" data-rate="32">×32</button>
+            <button class="rate-chip" data-rate="35">×35</button>
+          </div>
+          <select id="roundingSelect" class="select-compact" title="ปัดเศษราคาบาท">
+            <option value="1">ปัด ฿1</option>
+            <option value="5" selected>ปัด ฿5</option>
+            <option value="10">ปัด ฿10</option>
+            <option value="0">ไม่ปัด</option>
+          </select>
+        </div>
+
+        <div class="hero-buttons seller-only">
+          <button class="btn-pill btn-pill-soft" id="btnCopyBuyerLink" title="Copy Buyer Shop link">
+            <span data-i18n="shareBuyerLink">แชร์ลิงก์หน้าร้าน ↗</span>
+          </button>
+          <button class="btn-pill btn-pill-soft" id="btnToggleSelectMode" title="Pick specific cards for bulk CKD rate or listing">
+            <span data-i18n="selectCardsBtn">เลือกการ์ด</span>
+          </button>
+          <div class="bulk-menu-wrap">
+            <button class="btn-pill btn-pill-soft" id="btnBulkMenu">
+              <span data-i18n="bulkActions">จัดการหลายใบ ▾</span>
+            </button>
+            <div class="dropdown-menu hidden" id="bulkDropdown">
+              <div class="dropdown-scope-bar" id="bulkScopeHint">ใช้กับการ์ดที่กรอง (0 ใบ)</div>
+              <button type="button" data-bulk="toggle-select" data-i18n="bulkSelectCards">☑ เลือกการ์ดเฉพาะใบ (Custom Select)</button>
+              <hr />
+              <div class="dropdown-rate-box">
+                <div class="dropdown-rate-label" data-i18n="bulkRateHeader">ตั้งเรทคูณ CKD (Rate)</div>
+                <div class="dropdown-rate-presets">
+                  <button type="button" class="rate-chip" data-bulk-rate="22">×22</button>
+                  <button type="button" class="rate-chip" data-bulk-rate="25">×25</button>
+                  <button type="button" class="rate-chip" data-bulk-rate="30">×30</button>
+                </div>
+                <div class="dropdown-rate-custom">
+                  <span>CKD ×</span>
+                  <input type="number" id="bulkCustomRateInput" min="1" max="200" step="0.5" placeholder="25" />
+                  <button type="button" class="btn-pill btn-pill-primary btn-xs" data-bulk="apply-custom-rate" data-i18n="applyBtn">ใช้เรท</button>
+                </div>
+              </div>
+              <div class="dropdown-rate-box">
+                <div class="dropdown-rate-label" data-i18n="bulkReplaceRateHeader">เปลี่ยนเรททั้งหมด (เช่น ×25 → ×24)</div>
+                <div class="dropdown-rate-replace">
+                  <select id="bulkFromRateSelect" aria-label="From rate"></select>
+                  <span class="replace-arrow">→</span>
+                  <input type="number" id="bulkToRateInput" min="1" max="200" step="0.5" placeholder="×24" />
+                  <button type="button" class="btn-pill btn-pill-primary btn-xs" data-bulk="replace-rate" data-i18n="replaceBtn">เปลี่ยน</button>
+                </div>
+              </div>
+              <button type="button" data-bulk="reset-rates"><span data-i18n="bulkResetRates">รีเซ็ตเป็นเรทหลัก</span> (CKD×<span id="bulkGlobalRateLabel">25</span>)</button>
+              <hr />
+              <button type="button" data-bulk="list-all" data-i18n="bulkListAll">ลงขายทั้งหมด (For Sale)</button>
+              <button type="button" data-bulk="hold-all" data-i18n="bulkHoldAll">ตั้งเป็นติดจอง (Hold)</button>
+              <button type="button" data-bulk="nfs-all" data-i18n="bulkNfsAll">ตั้งเป็นไม่ขาย (Not For Sale)</button>
+              <button type="button" data-bulk="unlist-all" data-i18n="bulkUnlistAll">ล้างสถานะ (Unlisted)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Shell -->
+  <div class="page-shell" id="workspace">
+    <!-- Floating Centered Search & Filter Card (Matches Reference Screenshot) -->
+    <section class="floating-filter-card" aria-label="Search and Filters">
+      <div class="filter-row-top">
+        <!-- Search Pill -->
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="searchInput" data-i18n-placeholder="searchPlaceholder" placeholder="ค้นหาชื่อการ์ด, ชื่อชุด, รหัส, แท็ก..." autocomplete="off" />
+        </div>
+
+        <!-- Filters Drawer Button + Sort Dropdown right next to it -->
+        <button class="btn-pill btn-filter-toggle" id="btnToggleFilterTab" aria-expanded="false">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          <span data-i18n="filtersBtn">ตัวกรอง</span>
+          <span class="filter-toggle-badge hidden" id="toolbarFilterBadge">0</span>
+        </button>
+
+        <select class="select-sort" id="sortSelect" aria-label="Sort cards">
+          <option value="price-desc" data-i18n="sortPriceDesc" selected>เรียงตาม: ราคา ฿ (สูง → ต่ำ)</option>
+          <option value="price-asc" data-i18n="sortPriceAsc">เรียงตาม: ราคา ฿ (ต่ำ → สูง)</option>
+          <option value="color-asc" data-i18n="sortColor">เรียงตาม: สีการ์ด</option>
+          <option value="type-asc" data-i18n="sortType">เรียงตาม: ประเภทการ์ด</option>
+          <option value="name-asc" data-i18n="sortNameAsc">เรียงตาม: ชื่อ (A → Z)</option>
+          <option value="name-desc" data-i18n="sortNameDesc">เรียงตาม: ชื่อ (Z → A)</option>
+        </select>
+
+        <!-- Seller Listing Mode Pill Tabs -->
+        <div class="mode-tabs seller-only" role="tablist" aria-label="Seller listing tabs">
+          <button class="mode-tab active" data-listing="all" role="tab" aria-selected="true" data-i18n="tabAll">ดูการ์ดทั้งหมด</button>
+          <button class="mode-tab" data-listing="for_sale" role="tab" aria-selected="false"><span data-i18n="tabForSale">ลงขาย</span> (<span id="countForSaleTab">0</span>)</button>
+          <button class="mode-tab mode-tab-hold" data-listing="hold" role="tab" aria-selected="false"><span data-i18n="tabHold">ติดจอง</span> (<span id="countHoldTab">0</span>)</button>
+          <button class="mode-tab mode-tab-nfs" data-listing="not_for_sale" role="tab" aria-selected="false"><span data-i18n="tabNotForSale">ไม่ขาย</span> (<span id="countNfsTab">0</span>)</button>
+          <button class="mode-tab" data-listing="unlisted" role="tab" aria-selected="false"><span data-i18n="tabUnlisted">ยังไม่ระบุ</span> (<span id="countUnlisted">0</span>)</button>
+        </div>
+
+        <!-- Card Size / Zoom Control (Grid View) -->
+        <div class="zoom-control" id="cardZoomControl" role="group" aria-label="Card size zoom">
+          <button type="button" class="zoom-btn" id="btnZoomOut" title="Zoom out (smaller cards, more per row)" aria-label="Smaller cards">
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </button>
+          <span class="zoom-label" id="zoomLabel" title="Cards per row">5/แถว</span>
+          <button type="button" class="zoom-btn" id="btnZoomIn" title="Zoom in (larger cards)" aria-label="Larger cards">
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </button>
+        </div>
+
+        <!-- Grid / Table Segmented Pill -->
+        <div class="view-toggle" role="group" aria-label="View mode">
+          <button class="view-btn active" data-view="grid" title="มุมมองการ์ด">
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </button>
+          <button class="view-btn" data-view="table" title="มุมมองตาราง">
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Quick CKD Rate Pills + Count + Clear Filter -->
+      <div class="filter-row-bottom">
+        <div class="quick-rate-bar">
+          <span class="quick-label" data-i18n="ckdRateLabel">เรทราคา CKD:</span>
+          <div class="quick-chips" id="quickRatePills"></div>
+        </div>
+
+        <div class="quick-right">
+          <span class="result-count" id="resultCountText">แสดงผล <strong>0</strong> รายการ</span>
+          <button class="btn-clear-pink" id="btnClearInline">
+            <span data-i18n="clearFilter">↺ Clear Filter</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Filter Chips (shows any sidebar filters currently applied) -->
+      <div class="active-filters-bar hidden" id="activeFiltersBar"></div>
+    </section>
+
+    <!-- Sync Progress Bar -->
+    <div class="sync-bar hidden" id="syncProgressBar">
+      <div class="sync-bar-fill" id="syncProgressFill"></div>
+      <span class="sync-bar-text" id="syncProgressText">กำลังซิงค์ราคาจาก Card Kingdom...</span>
+    </div>
+
+    <!-- Card Catalog Grid / Table -->
+    <main class="catalog-content" id="catalogContent">
+      <div class="card-grid" id="cardGrid"></div>
+      <div class="table-wrap hidden" id="cardTableWrap">
+        <table class="market-table">
+          <thead>
+            <tr id="tableHeaderRow"></tr>
+          </thead>
+          <tbody id="cardTableBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state hidden" id="emptyState">
+        <div class="empty-icon">✦</div>
+        <h3 id="emptyTitle">ไม่พบการ์ดที่ตรงกับตัวกรอง</h3>
+        <p id="emptySubtitle">ลองปรับตัวกรองหรือคำค้นหาใหม่อีกครั้ง</p>
+        <div class="empty-actions" id="emptyActions">
+          <button class="btn-pill btn-pill-primary" id="btnEmptyReset">รีเซ็ตตัวกรอง</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Single-Page Infinite Scroll Status & Sentinel -->
+    <div class="scroll-load-bar" id="scrollLoadBar">
+      <div class="scroll-sentinel" id="scrollSentinel" aria-hidden="true"></div>
+      <span class="scroll-status-text" id="scrollStatusText"></span>
+      <button type="button" class="btn-pill btn-pill-soft btn-xs hidden" id="btnScrollTop" data-i18n="backToTop">↑ กลับขึ้นด้านบน</button>
+    </div>
+  </div>
+
+  <!-- Slide-over Filter Tab Panel (Full Advanced Filters) -->
+  <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
+  <aside class="filter-drawer hidden" id="filterSidebar" aria-label="Filter Tab">
+    <div class="filter-header">
+      <div class="filter-title-wrap">
+        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        <h2 data-i18n="filterTabTitle">ตัวกรอง</h2>
+        <span class="active-filter-badge hidden" id="activeFilterCount">0</span>
+      </div>
+      <div class="filter-header-actions">
+        <button class="btn-link" id="btnResetFilters" data-i18n="resetAll">ล้างทั้งหมด</button>
+        <button class="btn-icon-sm" id="btnCloseFilterMobile" aria-label="Close filters">&times;</button>
+      </div>
+    </div>
+
+    <div class="filter-body">
+      <!-- Seller-only Listing Status -->
+      <div class="filter-group seller-only">
+        <div class="filter-group-title" data-i18n="filterListingStatus">สถานะการลงขาย</div>
+        <div class="chip-grid" id="filterListingChips">
+          <button class="chip active" data-filter-listing="all" data-i18n="allLabel">ทั้งหมด</button>
+          <button class="chip chip-sell" data-filter-listing="for_sale" data-i18n="tabForSale">ลงขาย</button>
+          <button class="chip chip-hold" data-filter-listing="hold" data-i18n="tabHold">ติดจอง</button>
+          <button class="chip chip-nfs" data-filter-listing="not_for_sale" data-i18n="tabNotForSale">ไม่ขาย</button>
+          <button class="chip" data-filter-listing="unlisted" data-i18n="tabUnlisted">ยังไม่ระบุ</button>
+        </div>
+      </div>
+
+      <!-- CKD Multiply Rate -->
+      <div class="filter-group">
+        <div class="filter-group-title" data-i18n="filterCkdRate">เรทราคา (CKD Rate)</div>
+        <div class="chip-grid" id="filterRateChips"></div>
+      </div>
+
+      <!-- Finish -->
+      <div class="filter-group">
+        <div class="filter-group-title" data-i18n="filterFinish">ฟอยล์ / ผิวการ์ด</div>
+        <div class="chip-grid" id="filterFinishChips"></div>
+      </div>
+
+      <!-- Condition -->
+      <div class="filter-group">
+        <div class="filter-group-title" data-i18n="filterCondition">สภาพการ์ด</div>
+        <div class="chip-grid" id="filterConditionChips"></div>
+      </div>
+
+      <!-- Language -->
+      <div class="filter-group">
+        <div class="filter-group-title" data-i18n="filterLanguage">ภาษา</div>
+        <div class="chip-grid" id="filterLanguageChips"></div>
+      </div>
+
+      <!-- Price Range in THB -->
+      <div class="filter-group">
+        <div class="filter-group-title" data-i18n="filterPriceRange">ช่วงราคา (THB ฿)</div>
+        <div class="price-inputs">
+          <div class="input-prefix">
+            <span>฿</span>
+            <input type="number" id="filterPriceMin" min="0" step="10" data-i18n-placeholder="minPlaceholder" placeholder="ต่ำสุด" />
+          </div>
+          <span class="range-dash">—</span>
+          <div class="input-prefix">
+            <span>฿</span>
+            <input type="number" id="filterPriceMax" min="0" step="10" data-i18n-placeholder="maxPlaceholder" placeholder="สูงสุด" />
+          </div>
+        </div>
+        <div class="chip-grid chip-grid-tight" id="filterPricePresets">
+          <button class="chip chip-sm" data-min="" data-max="50">&lt;฿50</button>
+          <button class="chip chip-sm" data-min="50" data-max="250">฿50–฿250</button>
+          <button class="chip chip-sm" data-min="250" data-max="1000">฿250–฿1k</button>
+          <button class="chip chip-sm" data-min="1000" data-max="">฿1,000+</button>
+        </div>
+      </div>
+
+      <!-- Color Identity (Official MTG Mana Icons) -->
+      <div class="filter-group">
+        <div class="filter-group-title">
+          <span data-i18n="filterColor">สีการ์ด (Color Identity)</span>
+          <span class="filter-hint" id="colorSyncHint">Auto-syncing</span>
+        </div>
+        <div class="mana-row" id="filterColorPips">
+          <button type="button" class="mana-pip mana-W" data-color="W" title="White">
+            <img src="https://svgs.scryfall.io/card-symbols/W.svg" alt="W" />
+          </button>
+          <button type="button" class="mana-pip mana-U" data-color="U" title="Blue">
+            <img src="https://svgs.scryfall.io/card-symbols/U.svg" alt="U" />
+          </button>
+          <button type="button" class="mana-pip mana-B" data-color="B" title="Black">
+            <img src="https://svgs.scryfall.io/card-symbols/B.svg" alt="B" />
+          </button>
+          <button type="button" class="mana-pip mana-R" data-color="R" title="Red">
+            <img src="https://svgs.scryfall.io/card-symbols/R.svg" alt="R" />
+          </button>
+          <button type="button" class="mana-pip mana-G" data-color="G" title="Green">
+            <img src="https://svgs.scryfall.io/card-symbols/G.svg" alt="G" />
+          </button>
+          <button type="button" class="mana-pip mana-C" data-color="C" title="Colorless">
+            <img src="https://svgs.scryfall.io/card-symbols/C.svg" alt="C" />
+          </button>
+        </div>
+      </div>
+
+      <!-- Card Type -->
+      <div class="filter-group">
+        <div class="filter-group-title" data-i18n="filterCardType">ประเภทการ์ด (Card Type)</div>
+        <div class="chip-grid" id="filterTypeChips"></div>
+      </div>
+
+      <!-- Rarity -->
+      <div class="filter-group">
+        <div class="filter-group-title" data-i18n="filterRarity">ระดับความหายาก (Rarity)</div>
+        <div class="chip-grid" id="filterRarityChips">
+          <button class="chip chip-sm chip-rarity-common" data-rarity="common">Common</button>
+          <button class="chip chip-sm chip-rarity-uncommon" data-rarity="uncommon">Uncommon</button>
+          <button class="chip chip-sm chip-rarity-rare" data-rarity="rare">Rare</button>
+          <button class="chip chip-sm chip-rarity-mythic" data-rarity="mythic">Mythic</button>
+        </div>
+      </div>
+
+      <!-- Edition / Set -->
+      <div class="filter-group edition-filter-group" id="editionFilterGroup">
+        <div class="filter-group-title">
+          <span data-i18n="filterEdition">ชุดการ์ด (Edition / Set)</span>
+          <span class="filter-hint" id="editionCountHint">0 sets</span>
+        </div>
+        <input type="text" class="input-sm" id="editionSearchInput" data-i18n-placeholder="editionSearchPlaceholder" placeholder="ค้นหาชื่อชุดหรือรหัส..." autocomplete="off" />
+        <div class="chip-grid chip-grid-tight hidden" id="selectedEditionsPills"></div>
+        <div class="edition-list hidden" id="filterEditionList"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Slide-out Buyer Shopping Cart Drawer -->
+  <div class="drawer-backdrop hidden" id="cartBackdrop"></div>
+  <aside class="trade-drawer hidden" id="cartDrawer" aria-label="Buyer Shopping Cart">
+    <div class="drawer-header">
+      <div>
+        <h2 data-i18n="cartTitle">ตะกร้าสินค้า</h2>
+        <p class="drawer-sub" id="cartDrawerSub">Card Kingdom USD → Thai Baht (฿)</p>
+      </div>
+      <button class="btn-icon-sm" id="btnCloseCart" aria-label="Close Cart">&times;</button>
+    </div>
+
+    <div class="drawer-list" id="cartList"></div>
+
+    <div class="drawer-footer">
+      <label class="field cart-note-field">
+        <span data-i18n="buyerContactLabel">ชื่อผู้ซื้อ / ช่องทางติดต่อ (Line, FB, Discord)</span>
+        <input type="text" id="buyerContactInput" data-i18n-placeholder="buyerContactPlaceholder" placeholder="เช่น Line: @myname" />
+      </label>
+
+      <div class="drawer-totals">
+        <div class="total-row">
+          <span data-i18n="cartItemsLabel">จำนวนในตะกร้า</span>
+          <strong id="cartSummaryQty">0 cards</strong>
+        </div>
+        <div class="total-row">
+          <span data-i18n="cartCkdRefLabel">อ้างอิง Card Kingdom</span>
+          <span id="cartSummaryUsd">$0.00</span>
+        </div>
+        <div class="total-row total-row-main">
+          <span data-i18n="cartTotalLabel">ยอดรวมทั้งหมด</span>
+          <strong class="thb-highlight" id="cartSummaryThb">฿0</strong>
+        </div>
+      </div>
+      <div class="drawer-actions">
+        <button class="btn-pill btn-danger-pill" id="btnCartClear" data-i18n="cartClear">ล้างตะกร้า</button>
+        <button class="btn-pill btn-pill-soft" id="btnCartCopy" data-i18n="cartCopy">คัดลอกรายการ</button>
+        <button class="btn-pill btn-pill-primary" id="btnCartCheckout" data-i18n="cartCheckout">ยืนยันสั่งซื้อ</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Card Detail Modal (Seller Edit OR Buyer Preview) -->
+  <div class="modal-backdrop hidden" id="cardModalBackdrop">
+    <div class="modal modal-detail" role="dialog" aria-modal="true" aria-labelledby="detailCardTitle">
+      <button class="modal-close" id="btnCloseDetailModal" aria-label="Close">&times;</button>
+      <div class="detail-layout">
+        <div class="detail-art-col">
+          <div class="detail-card-frame" id="detailCardFrame">
+            <img id="detailCardImg" src="" alt="" />
+          </div>
+          <div class="detail-art-actions">
+            <button class="btn-pill btn-pill-soft btn-xs hidden" id="btnFlipCard" data-i18n="flipCardBtn">พลิกด้านการ์ด</button>
+            <button type="button" class="btn-pill btn-pill-primary btn-xs seller-only" id="btnOpenEditPrintings" data-i18n="changePrintingBtn">เปลี่ยน Printing</button>
+            <a class="btn-pill btn-ck btn-xs" id="detailCkLink" href="#" target="_blank" rel="noopener" data-i18n="checkOnCk">เช็คใน Card Kingdom ↗</a>
+            <a class="btn-pill btn-pill-soft btn-xs" id="detailScryfallLink" href="#" target="_blank" rel="noopener">Scryfall ↗</a>
+          </div>
+        </div>
+
+        <div class="detail-info-col">
+          <div class="detail-header">
+            <h2 id="detailCardTitle">Card Name</h2>
+          </div>
+          <div class="detail-price-banner" id="detailPriceBanner"></div>
+
+          <!-- Seller Visual Printing Switcher (with Card Pictures & Live CKD Price) -->
+          <div class="edit-printings-panel seller-only hidden" id="editPrintingsPanel">
+            <div class="printings-header">
+              <span class="printings-title" id="editPrintingsTitle">Choose Printing</span>
+              <div style="display:flex;align-items:center;gap:6px">
+                <input type="search" class="printings-filter-input" id="editPrintFilter" placeholder="Filter set..." autocomplete="off" />
+                <button type="button" class="btn-icon-sm" id="btnCloseEditPrintings" aria-label="Close printings">&times;</button>
+              </div>
+            </div>
+            <div class="printings-grid edit-printings-grid" id="editPrintingsGrid"></div>
+          </div>
+
+          <div class="detail-spec-list" id="detailSpecList"></div>
+
+          <!-- Buyer Detail Footer -->
+          <div class="buyer-detail-actions buyer-only" id="buyerDetailActions">
+            <button type="button" class="btn-pill btn-pill-primary btn-detail-cta" id="btnDetailAddToCart">+ Add to Cart</button>
+          </div>
+
+          <!-- Seller Edit Form -->
+          <form id="detailEditForm" class="edit-form seller-only">
+            <div class="form-section-title" data-i18n="filterListingStatus">สถานะการลงขาย</div>
+            <div class="status-choice-group status-choice-4" id="editStatusGroup">
+              <button type="button" class="status-choice" data-status="for_sale" data-i18n="tabForSale">ลงขาย</button>
+              <button type="button" class="status-choice" data-status="hold" data-i18n="tabHold">ติดจอง</button>
+              <button type="button" class="status-choice" data-status="not_for_sale" data-i18n="tabNotForSale">ไม่ขาย</button>
+              <button type="button" class="status-choice" data-status="unlisted" data-i18n="tabUnlisted">ยังไม่ระบุ</button>
+            </div>
+
+            <label class="price-lock-toggle-row" for="editPriceLocked">
+              <input type="checkbox" id="editPriceLocked" />
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span data-i18n="lockPriceLabel">ล็อกราคาการ์ดนี้ (ไม่อัปเดตเมื่อกด Sync CKD Prices)</span>
+            </label>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>ราคา Card Kingdom (USD $)</span>
+                <div class="input-with-btn">
+                  <input type="number" id="editCkdPrice" min="0" step="0.01" placeholder="Auto from CKD" />
+                  <button type="button" class="btn-pill btn-ck btn-xs" id="btnRefreshEditCkd" title="Refresh Card Kingdom price for this printing">↻ CKD</button>
+                </div>
+              </label>
+              <label class="field">
+                <span>เรทคูณเฉพาะใบ (ว่าง = ใช้เรทหลัก ×<span id="modalGlobalRateHint">25</span>)</span>
+                <input type="number" id="editCustomRate" min="1" step="0.5" placeholder="ใช้เรทหลัก" />
+              </label>
+              <label class="field">
+                <span>กำหนดราคาบาทเอง (฿ — ไม่บังคับ)</span>
+                <input type="number" id="editCustomThb" min="0" step="1" placeholder="อัตโนมัติ: CKD × Rate" />
+              </label>
+              <label class="field">
+                <span>จำนวนสต็อก</span>
+                <input type="number" id="editQuantity" min="0" step="1" required />
+              </label>
+              <label class="field">
+                <span>สภาพการ์ด (Condition)</span>
+                <select id="editCondition">
+                  <option value="NM">NM — Near Mint</option>
+                  <option value="LP">LP — Lightly Played</option>
+                  <option value="MP">MP — Moderately Played</option>
+                  <option value="HP">HP — Heavily Played</option>
+                  <option value="DMG">DMG — Damaged</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>ผิวการ์ด (Finish)</span>
+                <select id="editFinish">
+                  <option value="Normal">Normal</option>
+                  <option value="Foil">Foil</option>
+                  <option value="Etched">Etched</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>ภาษา</span>
+                <input type="text" id="editLanguage" maxlength="6" placeholder="EN" />
+              </label>
+              <label class="field">
+                <span>แท็ก</span>
+                <input type="text" id="editTags" placeholder="เช่น commander, staple" />
+              </label>
+            </div>
+
+            <div class="modal-footer">
+              <button type="button" class="btn-pill btn-danger-pill" id="btnDeleteCard">ลบการ์ด</button>
+              <div class="modal-footer-right">
+                <button type="button" class="btn-pill btn-pill-soft" id="btnCancelDetail">ยกเลิก</button>
+                <button type="submit" class="btn-pill btn-pill-primary">บันทึกลง CSV</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add New Card Modal (Archidekt-style: Search Name -> Pick Printing, Foil, Condition, Language) -->
+  <div class="modal-backdrop hidden" id="addModalBackdrop">
+    <div class="modal modal-add-archidekt" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+      <button class="modal-close" id="btnCloseAddModal" aria-label="Close">&times;</button>
+      <div class="add-modal-top">
+        <div>
+          <h2 id="addModalTitle" data-i18n="addModalTitle">เพิ่มการ์ดใหม่ลงฐานข้อมูล CSV</h2>
+          <p class="modal-sub" data-i18n="addModalSub">1. ค้นหาชื่อการ์ด → 2. เลือกชุด/พิมพ์ (Printing), ฟอยล์, สภาพการ์ด และภาษา</p>
+        </div>
+        <button type="button" class="btn-link" id="btnToggleManualAdd" data-i18n="addManualToggle">กรอกข้อมูลเอง (Manual)</button>
+      </div>
+
+      <!-- Step 1: Search Card Name -->
+      <div class="scryfall-search-wrap">
+        <input type="search" id="addScryfallSearch" data-i18n-placeholder="addSearchPlaceholder" placeholder="พิมพ์ชื่อการ์ดที่ต้องการเพิ่ม (เช่น Rhystic Study, Sol Ring, Ragavan)..." autocomplete="off" />
+        <div class="scryfall-results hidden" id="addScryfallResults"></div>
+      </div>
+
+      <!-- Step 2: 2-Column Archidekt Picker (Left: Printings Grid | Right: Options) -->
+      <div class="add-picker-layout" id="addPickerLayout">
+        <!-- Left: Visual Printings Grid -->
+        <div class="add-printings-col" id="addPrintingsCol">
+          <div class="printings-header">
+            <span class="printings-title" id="addPrintingsTitle">เลือกชุด / Printing</span>
+            <input type="search" class="printings-filter-input hidden" id="addPrintFilter" placeholder="กรองชุด (เช่น dmr, cmm)..." autocomplete="off" />
+          </div>
+          <div class="printings-grid" id="addPrintingsGrid">
+            <div class="printings-placeholder">
+              <div class="empty-icon">
+                <svg class="empty-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7.5"/>
+                  <line x1="21" y1="21" x2="16.4" y2="16.4"/>
+                </svg>
+              </div>
+              <p data-i18n="addStepHint">ค้นหาชื่อการ์ดด้านบนเพื่อดูทุก Printing ที่วางจำหน่าย</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Card Options (Finish, Condition, Language, Status, Price) -->
+        <form id="addCardForm" class="add-options-col">
+          <!-- Selected Printing Mini Preview -->
+          <div class="add-selected-preview hidden" id="addSelectedPreview">
+            <img id="addPreviewImg" src="" alt="" />
+            <div class="add-preview-info">
+              <strong id="addPreviewName">—</strong>
+              <span id="addPreviewSet">—</span>
+              <a class="ckd-link" id="addPreviewCkLink" href="#" target="_blank" rel="noopener">Card Kingdom ↗</a>
+            </div>
+            <div class="add-preview-thb" id="addThbPreview">—</div>
+          </div>
+
+          <!-- Manual Fields (shown only when Manual mode is toggled on) -->
+          <div class="manual-fields hidden" id="addManualFields">
+            <div class="form-grid">
+              <label class="field field-span-2">
+                <span>Card Name *</span>
+                <input type="text" id="addName" placeholder="Card Name" />
+              </label>
+              <label class="field">
+                <span>Edition Name</span>
+                <input type="text" id="addEditionName" placeholder="e.g. Commander Masters" />
+              </label>
+              <label class="field">
+                <span>Edition Code</span>
+                <input type="text" id="addEditionCode" placeholder="e.g. cmm" />
+              </label>
+              <label class="field">
+                <span>Collector #</span>
+                <input type="text" id="addCollectorNum" placeholder="e.g. 131" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Finish Pills -->
+          <div class="option-block">
+            <div class="option-label" data-i18n="filterFinish">ฟอยล์ / ผิวการ์ด (Finish)</div>
+            <div class="pill-choice-row" id="addFinishGroup">
+              <button type="button" class="opt-pill active" data-finish="Normal">Normal</button>
+              <button type="button" class="opt-pill opt-pill-foil" data-finish="Foil">Foil</button>
+              <button type="button" class="opt-pill opt-pill-etched" data-finish="Etched">Etched</button>
+            </div>
+          </div>
+
+          <!-- Condition Pills -->
+          <div class="option-block">
+            <div class="option-label" data-i18n="filterCondition">สภาพการ์ด (Condition)</div>
+            <div class="pill-choice-row" id="addConditionGroup">
+              <button type="button" class="opt-pill active" data-cond="NM">NM</button>
+              <button type="button" class="opt-pill" data-cond="LP">LP</button>
+              <button type="button" class="opt-pill" data-cond="MP">MP</button>
+              <button type="button" class="opt-pill" data-cond="HP">HP</button>
+              <button type="button" class="opt-pill" data-cond="DMG">DMG</button>
+            </div>
+          </div>
+
+          <!-- Language Pills + More Dropdown -->
+          <div class="option-block">
+            <div class="option-label" data-i18n="filterLanguage">ภาษา (Language)</div>
+            <div class="pill-choice-row" id="addLangGroup">
+              <button type="button" class="opt-pill active" data-lang-code="EN">EN</button>
+              <button type="button" class="opt-pill" data-lang-code="JP">JP</button>
+              <select class="opt-select" id="addLangOther" aria-label="Other language">
+                <option value="">Other...</option>
+                <option value="DE">DE</option>
+                <option value="FR">FR</option>
+                <option value="IT">IT</option>
+                <option value="ES">ES</option>
+                <option value="PT">PT</option>
+                <option value="KO">KO</option>
+                <option value="RU">RU</option>
+                <option value="ZHS">ZHS</option>
+                <option value="ZHT">ZHT</option>
+                <option value="PH">Phyrexian</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Listing Status -->
+          <div class="option-block">
+            <div class="option-label" data-i18n="filterListingStatus">สถานะการลงขาย</div>
+            <div class="status-choice-group" id="addStatusGroup">
+              <button type="button" class="status-choice active" data-status="for_sale" data-i18n="tabForSale">ลงขาย</button>
+              <button type="button" class="status-choice" data-status="not_for_sale" data-i18n="tabNotForSale">ไม่ขาย</button>
+              <button type="button" class="status-choice" data-status="unlisted" data-i18n="tabUnlisted">ยังไม่ระบุ</button>
+            </div>
+          </div>
+
+          <!-- Quantity, CKD Price, Rate & Optional CSV Fields -->
+          <div class="form-grid add-compact-grid">
+            <label class="field">
+              <span>Qty *</span>
+              <input type="number" id="addQuantity" value="1" min="1" required />
+            </label>
+            <label class="field">
+              <span>CKD Price ($)</span>
+              <div class="input-with-btn">
+                <input type="number" id="addCkdPrice" min="0" step="0.01" placeholder="Auto / manual" />
+                <button type="button" class="btn-pill btn-ck btn-xs" id="btnRefreshAddCkd" title="Refresh live Card Kingdom price">↻</button>
+              </div>
+            </label>
+            <label class="field">
+              <span>Rate (×)</span>
+              <input type="number" id="addCustomRate" min="1" step="0.5" placeholder="Global" />
+            </label>
+            <label class="field">
+              <span>Purchase ($)</span>
+              <input type="number" id="addPurchasePrice" min="0" step="0.01" placeholder="Optional" />
+            </label>
+            <label class="field field-span-2">
+              <span>Tags</span>
+              <input type="text" id="addTags" placeholder="e.g. commander, staple" />
+            </label>
+          </div>
+
+          <input type="hidden" id="addScryfallId" />
+          <input type="hidden" id="addMultiverseId" />
+          <input type="hidden" id="addCkdUrl" />
+
+          <div class="modal-footer">
+            <button type="button" class="btn-pill btn-pill-soft" id="btnCancelAdd" data-i18n="cancelBtn">ยกเลิก</button>
+            <div class="modal-footer-right">
+              <button type="button" class="btn-pill btn-pill-soft" id="btnAddKeepGoing" data-i18n="addKeepAdding">+ เพิ่มและเลือกต่อ</button>
+              <button type="submit" class="btn-pill btn-pill-primary" id="btnAddSubmit" data-i18n="addSubmitBtn">เพิ่มการ์ดลง CSV</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Seller Custom Selection Bar -->
+  <div class="selection-dock seller-only hidden" id="selectionDock" aria-label="Custom selection bulk actions">
+    <div class="dock-group">
+      <span class="dock-count" id="selCountText">เลือกแล้ว 0 ใบ</span>
+      <button type="button" class="dock-link" id="btnSelPage" data-i18n="selPage">เลือกที่แสดงอยู่</button>
+      <button type="button" class="dock-link" id="btnSelFiltered" data-i18n="selAllFiltered">เลือกทั้งหมดที่กรอง</button>
+      <button type="button" class="dock-link dock-link-pink" id="btnSelClear" data-i18n="selClear">ล้างที่เลือก</button>
+    </div>
+
+    <div class="dock-group dock-rate-group">
+      <span class="dock-label">CKD:</span>
+      <button type="button" class="rate-chip" data-dock-rate="22">×22</button>
+      <button type="button" class="rate-chip" data-dock-rate="25">×25</button>
+      <button type="button" class="rate-chip" data-dock-rate="30">×30</button>
+      <div class="dock-custom-rate">
+        <span>×</span>
+        <input type="number" id="selCustomRateInput" min="1" max="200" step="0.5" placeholder="Custom" />
+        <button type="button" class="btn-pill btn-pill-primary btn-xs" id="btnDockApplyRate" data-i18n="applyBtn">ใช้เรท</button>
+      </div>
+    </div>
+
+    <div class="dock-group">
+      <button type="button" class="btn-pill btn-pill-soft btn-xs" id="btnDockListSale" data-i18n="tabForSale">ลงขาย</button>
+      <button type="button" class="btn-pill btn-hold-pill btn-xs" id="btnDockHold" data-i18n="tabHold">ติดจอง</button>
+      <button type="button" class="btn-pill btn-danger-pill btn-xs" id="btnDockNfs" data-i18n="tabNotForSale">ไม่ขาย</button>
+      <button type="button" class="btn-pill btn-pill-soft btn-xs" id="btnDockUnlist" data-i18n="tabUnlisted">ยังไม่ระบุ</button>
+      <button type="button" class="btn-icon-sm" id="btnDockDone" title="Exit selection mode">&times;</button>
+    </div>
+  </div>
+
+  <!-- Slide-out Seller Orders Queue Drawer (Method 2: Timestamped FCFS) -->
+  <div class="drawer-backdrop hidden" id="ordersBackdrop"></div>
+  <aside class="trade-drawer orders-drawer hidden" id="ordersDrawer" aria-label="Seller Orders Queue">
+    <div class="drawer-header">
+      <div>
+        <h2 data-i18n="ordersDrawerTitle">คิวออเดอร์ลูกค้า (Orders)</h2>
+        <p class="drawer-sub" data-i18n="ordersDrawerSub">เรียงตามเวลาก่อน-หลัง (First-Come, First-Served) · ตัดสต็อกเมื่อกดอนุมัติเท่านั้น</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button class="btn-icon-sm" id="btnRefreshOrders" title="Refresh orders" aria-label="Refresh orders">↻</button>
+        <button class="btn-icon-sm" id="btnCloseOrders" aria-label="Close orders">&times;</button>
+      </div>
+    </div>
+
+    <div class="orders-toolbar">
+      <input type="search" class="input-sm" id="orderSearchInput" data-i18n-placeholder="orderSearchPlaceholder" placeholder="ค้นหา Order ID (ORD-...) หรือชื่อผู้ซื้อ..." autocomplete="off" />
+      <div class="orders-tabs" id="orderStatusTabs">
+        <button type="button" class="chip chip-sm active" data-order-tab="pending"><span data-i18n="orderTabPending">รอตรวจ</span> (<span id="orderPendingTabCount">0</span>)</button>
+        <button type="button" class="chip chip-sm" data-order-tab="approved" data-i18n="orderTabApproved">อนุมัติแล้ว</button>
+        <button type="button" class="chip chip-sm" data-order-tab="cancelled" data-i18n="orderTabCancelled">ยกเลิก</button>
+      </div>
+    </div>
+
+    <div class="drawer-list" id="ordersList"></div>
+  </aside>
+
+  <!-- Buyer Order Created Modal (Order ID + Copy to Facebook Inbox) -->
+  <div class="modal-backdrop hidden" id="orderConfirmBackdrop">
+    <div class="modal modal-order-confirm" role="dialog" aria-modal="true" aria-labelledby="orderConfirmTitle">
+      <button class="modal-close" id="btnCloseOrderConfirm" aria-label="Close">&times;</button>
+      <div class="order-confirm-head">
+        <div class="order-confirm-icon">✓</div>
+        <h2 id="orderConfirmTitle" data-i18n="orderCreatedTitle">สร้างออเดอร์เรียบร้อย!</h2>
+        <p class="modal-sub" data-i18n="orderCreatedSub">คัดลอกรายการสั่งซื้อให้แล้ว — นำไปวางส่งในแชท Facebook เพื่อยืนยันและโอนเงินได้เลยครับ</p>
+      </div>
+      <div class="order-code-banner">
+        <span>Order ID</span>
+        <strong id="orderConfirmCode">ORD-000000-XXXX</strong>
+      </div>
+      <textarea class="order-confirm-textarea" id="orderConfirmSummary" readonly rows="8"></textarea>
+      <div class="order-confirm-actions">
+        <button type="button" class="btn-pill btn-pill-primary" id="btnCopyOrderConfirm" data-i18n="copyOrderAgain">คัดลอกข้อความอีกครั้ง</button>
+        <a class="btn-pill btn-ck hidden" id="btnOpenFbInbox" href="#" target="_blank" rel="noopener">Facebook Inbox ↗</a>
+        <button type="button" class="btn-pill btn-pill-soft" id="btnDoneOrderConfirm" data-i18n="doneBtn">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seller Password Login Modal (Cloudflare Mode) -->
+  <div class="modal-backdrop hidden" id="sellerLoginBackdrop">
+    <div class="modal modal-seller-login" role="dialog" aria-modal="true" aria-labelledby="sellerLoginTitle">
+      <button class="modal-close" id="btnCloseSellerLogin" aria-label="Close">&times;</button>
+      <h2 id="sellerLoginTitle">Seller Manager Login</h2>
+      <p class="modal-sub">ใส่รหัสผ่านร้านค้า (SELLER_PASSWORD) เพื่อจัดการสต็อก ราคา และอนุมัติออเดอร์</p>
+      <form id="sellerLoginForm" class="edit-form">
+        <label class="field">
+          <span>Seller Password</span>
+          <input type="password" id="sellerPasswordInput" placeholder="Enter seller password..." required autocomplete="current-password" />
+        </label>
+        <div class="login-error hidden" id="sellerLoginError"></div>
+        <div class="modal-footer" style="margin-top:4px">
+          <button type="button" class="btn-pill btn-pill-soft" id="btnCancelSellerLogin">Cancel</button>
+          <button type="submit" class="btn-pill btn-pill-primary" id="btnSubmitSellerLogin">Unlock Seller</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Floating Buyer Cart Circle Button (Bottom Right, shown when cart > 0) -->
+  <button type="button" class="floating-cart-fab buyer-only hidden" id="floatingCartBtn" aria-label="Open shopping cart" title="Open Cart">
+    <svg class="floating-cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="9" cy="20" r="1.5"/>
+      <circle cx="18" cy="20" r="1.5"/>
+      <path d="M2.5 3h3l2.1 10.6a1.8 1.8 0 0 0 1.8 1.4h8.8a1.8 1.8 0 0 0 1.75-1.38L21.5 7H6.2"/>
+    </svg>
+    <span class="floating-cart-badge" id="floatingCartBadge">0</span>
+  </button>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script>if (location.protocol === "file:") { var s = document.createElement("script"); s.src = "initial-data.js"; document.body.appendChild(s); }</script>
+  <script src="app.js"></script>
+</body>
+</html>

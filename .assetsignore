@@ -1,0 +1,20 @@
+# Exclude private data, large caches, and local-only tools from Cloudflare Pages public static assets
+*.csv
+*.bak
+*.ps1
+*.bat
+*.sql
+*.toml
+*.md
+.ck-pricelist-raw.json
+.ck-prices-cache.json
+shop-config.json
+orders-local.json
+initial-data.js
+shubean.jpg
+shuprofile.jpg
+artwork.jpg
+.gitignore
+.git
+.dev.vars
+.wrangler
