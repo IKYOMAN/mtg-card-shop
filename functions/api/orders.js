@@ -1,10 +1,22 @@
 import {
   computeCardPriceServer,
   ensureSchema,
+  isSellerAuthenticated,
   jsonResponse,
   readShopConfig,
   requireSeller
 } from "../_lib/auth.js";
+
+const ORDER_RATE_LIMIT_MAX = 3;
+const ORDER_RATE_WINDOW_SEC = 10 * 60; // 10 minutes
+
+function getClientIp(request) {
+  return (
+    request.headers.get("CF-Connecting-IP") ||
+    (request.headers.get("X-Forwarded-For") || "").split(",")[0].trim() ||
+    "unknown"
+  );
+}
 
 function generateOrderCode() {
   const now = new Date();
@@ -24,6 +36,37 @@ export async function onRequestPost(context) {
   try {
     const db = context.env.DB;
     await ensureSchema(db);
+    const isSeller = await isSellerAuthenticated(context.request, context.env);
+    const clientIp = getClientIp(context.request);
+    const nowSec = Math.floor(Date.now() / 1000);
+
+    // Rate-limit public buyers (max 3 orders per 10 minutes per IP); Seller is exempt!
+    let rateRow = null;
+    if (!isSeller) {
+      rateRow = await db
+        .prepare("SELECT window_start, count FROM order_rate_limits WHERE ip = ?")
+        .bind(clientIp)
+        .first();
+      if (rateRow) {
+        const winStart = Number(rateRow.window_start) || 0;
+        const cnt = Number(rateRow.count) || 0;
+        const elapsed = nowSec - winStart;
+        if (elapsed < ORDER_RATE_WINDOW_SEC && cnt >= ORDER_RATE_LIMIT_MAX) {
+          const retryAfterSec = Math.max(1, ORDER_RATE_WINDOW_SEC - elapsed);
+          return jsonResponse(
+            {
+              ok: false,
+              code: "ORDER_RATE_LIMITED",
+              retryAfterSec,
+              error: `Too many orders placed recently (max ${ORDER_RATE_LIMIT_MAX} per 10 minutes). Please try again in ${Math.ceil(retryAfterSec / 60)} min.`
+            },
+            429,
+            { "Retry-After": String(retryAfterSec) }
+          );
+        }
+      }
+    }
+
     const body = await context.request.json().catch(() => null);
     if (!body || !Array.isArray(body.items) || body.items.length === 0) {
       return jsonResponse({ ok: false, error: "Cart is empty" }, 400);
@@ -110,7 +153,7 @@ export async function onRequestPost(context) {
     const orderCode = generateOrderCode();
     const createdAt = new Date().toISOString();
 
-    await db
+    const insertOrderStmt = db
       .prepare(
         `INSERT INTO orders (order_code, buyer_contact, items_json, total_qty, total_thb, total_usd, status, created_at)
          VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`
@@ -123,8 +166,28 @@ export async function onRequestPost(context) {
         grandTotalThb,
         Math.round(totalUsd * 100) / 100,
         createdAt
-      )
-      .run();
+      );
+
+    if (!isSeller) {
+      const prevStart = rateRow ? Number(rateRow.window_start) || 0 : 0;
+      const prevCount = rateRow ? Number(rateRow.count) || 0 : 0;
+      const withinWindow = prevStart > 0 && nowSec - prevStart < ORDER_RATE_WINDOW_SEC;
+      const nextStart = withinWindow ? prevStart : nowSec;
+      const nextCount = withinWindow ? prevCount + 1 : 1;
+      const upsertRateStmt = db
+        .prepare(
+          `INSERT INTO order_rate_limits (ip, window_start, count, updated_at)
+           VALUES (?, ?, ?, datetime('now'))
+           ON CONFLICT(ip) DO UPDATE SET
+             window_start = excluded.window_start,
+             count = excluded.count,
+             updated_at = datetime('now')`
+        )
+        .bind(clientIp, nextStart, nextCount);
+      await db.batch([insertOrderStmt, upsertRateStmt]);
+    } else {
+      await insertOrderStmt.run();
+    }
 
     return jsonResponse({
       ok: true,

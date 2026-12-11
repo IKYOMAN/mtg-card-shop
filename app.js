@@ -4043,6 +4043,25 @@
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data.ok) {
+            if (res.status === 429 && data.retryAfterSec) {
+              const mins = Math.floor(data.retryAfterSec / 60);
+              const secs = data.retryAfterSec % 60;
+              const waitText =
+                state.lang === "th"
+                  ? mins > 0
+                    ? `${mins} นาที ${secs} วินาที`
+                    : `${secs} วินาที`
+                  : mins > 0
+                  ? `${mins}m ${secs}s`
+                  : `${secs}s`;
+              toast(
+                state.lang === "th"
+                  ? `ส่งออเดอร์ถี่เกินไป (จำกัด 3 ครั้ง/10 นาที) กรุณารออีก ${waitText}`
+                  : `Too many orders placed recently (max 3 per 10 min). Please wait ${waitText}.`,
+                "error"
+              );
+              return;
+            }
             toast(data.error || "Could not create order. Please refresh cart.", "error");
             await loadCloudflareCards();
             renderAll();

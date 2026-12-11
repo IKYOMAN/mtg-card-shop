@@ -145,6 +145,12 @@ export async function ensureSchema(db) {
       fails INTEGER NOT NULL DEFAULT 0,
       lock_until INTEGER NOT NULL DEFAULT 0,
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS order_rate_limits (
+      ip TEXT PRIMARY KEY,
+      window_start INTEGER NOT NULL DEFAULT 0,
+      count INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`)
   ]);
   schemaBootstrapped = true;
