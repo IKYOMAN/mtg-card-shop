@@ -139,6 +139,7 @@ export async function ensureSchema(db) {
     db.prepare(`INSERT OR IGNORE INTO shop_config (key, value) VALUES ('globalRate', '25')`),
     db.prepare(`INSERT OR IGNORE INTO shop_config (key, value) VALUES ('rounding', '5')`),
     db.prepare(`INSERT OR IGNORE INTO shop_config (key, value) VALUES ('fbMessengerUrl', '')`),
+    db.prepare(`INSERT OR IGNORE INTO shop_config (key, value) VALUES ('shopOpen', 'true')`),
     db.prepare(`CREATE TABLE IF NOT EXISTS auth_attempts (
       ip TEXT PRIMARY KEY,
       fails INTEGER NOT NULL DEFAULT 0,
@@ -152,11 +153,12 @@ export async function ensureSchema(db) {
 export async function readShopConfig(db) {
   await ensureSchema(db);
   const { results } = await db.prepare("SELECT key, value FROM shop_config").all();
-  const cfg = { globalRate: 25, rounding: 5, fbMessengerUrl: "" };
+  const cfg = { globalRate: 25, rounding: 5, fbMessengerUrl: "", shopOpen: true };
   for (const row of results || []) {
     if (row.key === "globalRate" && Number(row.value) > 0) cfg.globalRate = Number(row.value);
     else if (row.key === "rounding" && Number.isFinite(Number(row.value))) cfg.rounding = Number(row.value);
     else if (row.key === "fbMessengerUrl") cfg.fbMessengerUrl = String(row.value || "");
+    else if (row.key === "shopOpen") cfg.shopOpen = String(row.value).toLowerCase() !== "false";
   }
   return cfg;
 }

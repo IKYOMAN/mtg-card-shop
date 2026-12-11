@@ -54,7 +54,8 @@ CREATE TABLE IF NOT EXISTS shop_config (
 INSERT OR IGNORE INTO shop_config (key, value) VALUES
   ('globalRate', '25'),
   ('rounding', '5'),
-  ('fbMessengerUrl', '');
+  ('fbMessengerUrl', ''),
+  ('shopOpen', 'true');
 
 CREATE TABLE IF NOT EXISTS auth_attempts (
   ip TEXT PRIMARY KEY,

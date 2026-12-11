@@ -185,6 +185,11 @@
         </div>
 
         <div class="hero-buttons seller-only">
+          <button type="button" class="shop-status-switch is-open" id="btnShopStatusToggle" role="switch" aria-checked="true" title="Toggle Shop Open / Closed">
+            <span class="shop-status-dot" aria-hidden="true"></span>
+            <span class="shop-status-text" id="shopStatusLabel">ร้านเปิดอยู่</span>
+            <span class="shop-switch-track" aria-hidden="true"><span class="shop-switch-thumb"></span></span>
+          </button>
           <button class="btn-pill btn-pill-soft" id="btnCopyBuyerLink" title="Copy Buyer Shop link">
             <span data-i18n="shareBuyerLink">แชร์ลิงก์หน้าร้าน ↗</span>
           </button>
@@ -237,6 +242,20 @@
 
   <!-- Main Content Shell -->
   <div class="page-shell" id="workspace">
+    <!-- Buyer Shop Closed Notice Banner -->
+    <div class="shop-closed-banner buyer-only hidden" id="shopClosedBanner" role="status">
+      <div class="shop-closed-left">
+        <span class="shop-closed-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+        </span>
+        <div class="shop-closed-copy">
+          <strong data-i18n="shopClosedTitle">ร้านปิดชั่วคราว</strong>
+          <span data-i18n="shopClosedDesc">ขณะนี้ปิดรับออเดอร์ชั่วคราว สามารถเลือกดูการ์ดและราคาได้ตามปกติ หากต้องการสอบถามทักแชท Facebook ได้เลยครับ</span>
+        </div>
+      </div>
+      <a class="btn-pill btn-facebook btn-xs" href="https://www.facebook.com/ikyoman.firenub.9/" target="_blank" rel="noopener noreferrer" data-i18n="contactFacebook">ติดต่อทาง Facebook ↗</a>
+    </div>
+
     <!-- Floating Centered Search & Filter Card (Matches Reference Screenshot) -->
     <section class="floating-filter-card" aria-label="Search and Filters">
       <div class="filter-row-top">

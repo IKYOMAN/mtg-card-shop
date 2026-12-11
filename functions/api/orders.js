@@ -34,6 +34,16 @@ export async function onRequestPost(context) {
 
     const buyerContact = String(body.buyerContact || "").trim().slice(0, 120);
     const config = await readShopConfig(db);
+    if (config.shopOpen === false) {
+      return jsonResponse(
+        {
+          ok: false,
+          code: "SHOP_CLOSED",
+          error: "Shop is currently closed. Ordering is temporarily disabled."
+        },
+        503
+      );
+    }
 
     const verifiedItems = [];
     let totalQty = 0;

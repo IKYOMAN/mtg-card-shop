@@ -48,6 +48,11 @@
       contactFacebook: "ติดต่อทาง Facebook ↗",
       topFacebookBtn: "ติดต่อ Facebook",
       saveChangesBtn: "บันทึก",
+      shopOpenLabel: "ร้านเปิดอยู่",
+      shopClosedLabel: "ร้านปิดอยู่",
+      shopClosedTitle: "ร้านปิดชั่วคราว",
+      shopClosedDesc: "ขณะนี้ปิดรับออเดอร์ชั่วคราว สามารถเลือกดูการ์ดและราคาได้ตามปกติ หากต้องการสอบถามทักแชท Facebook ได้เลยครับ",
+      shopClosedBtn: "ปิดร้านชั่วคราว",
       addCard: "+ เพิ่มการ์ดใหม่",
       addModalTitle: "เพิ่มการ์ดใหม่ลงฐานข้อมูล CSV",
       addModalSub: "1. ค้นหาชื่อการ์ด → 2. เลือกชุด/พิมพ์ (Printing), ฟอยล์, สภาพการ์ด และภาษา",
@@ -174,6 +179,11 @@
       contactFacebook: "Contact Facebook ↗",
       topFacebookBtn: "Facebook",
       saveChangesBtn: "Save Changes",
+      shopOpenLabel: "Shop Open",
+      shopClosedLabel: "Shop Closed",
+      shopClosedTitle: "Shop Temporarily Closed",
+      shopClosedDesc: "Ordering is currently paused. You can still browse cards and prices, or message us on Facebook.",
+      shopClosedBtn: "Shop Closed",
       addCard: "+ Add Card",
       addModalTitle: "Add Card to CSV Collection",
       addModalSub: "1. Search by card name → 2. Pick printing, finish, condition & language",
@@ -402,6 +412,9 @@
     roundingSelect: $("roundingSelect"),
     kpiForSaleThb: $("kpiForSaleThb"),
     kpiForSaleUsd: $("kpiForSaleUsd"),
+    btnShopStatusToggle: $("btnShopStatusToggle"),
+    shopStatusLabel: $("shopStatusLabel"),
+    shopClosedBanner: $("shopClosedBanner"),
     btnCopyBuyerLink: $("btnCopyBuyerLink"),
 
     buyerAvailableCount: $("buyerAvailableCount"),
@@ -615,17 +628,22 @@
   }
 
   function loadLocalConfig() {
-    const def = { globalRate: 25, rounding: 5 };
+    const def = { globalRate: 25, rounding: 5, shopOpen: true };
     try {
       const parsed = JSON.parse(localStorage.getItem(CONFIG_KEY) || "null");
       if (parsed && Number(parsed.globalRate) > 0) {
         return {
           globalRate: Number(parsed.globalRate),
-          rounding: Number.isFinite(Number(parsed.rounding)) ? Number(parsed.rounding) : 5
+          rounding: Number.isFinite(Number(parsed.rounding)) ? Number(parsed.rounding) : 5,
+          shopOpen: parsed.shopOpen !== false
         };
       }
     } catch {}
     return def;
+  }
+
+  function isShopOpen() {
+    return state.config.shopOpen !== false;
   }
 
   async function loadServerConfig() {
@@ -637,6 +655,10 @@
         if (cfg && Number(cfg.globalRate) > 0) {
           state.config.globalRate = Number(cfg.globalRate);
           state.config.rounding = Number.isFinite(Number(cfg.rounding)) ? Number(cfg.rounding) : 5;
+          state.config.shopOpen = cfg.shopOpen !== false;
+          if (typeof cfg.fbMessengerUrl === "string") {
+            state.config.fbMessengerUrl = cfg.fbMessengerUrl;
+          }
           persistJsonCache(CONFIG_KEY, state.config);
         }
       }
@@ -1760,6 +1782,20 @@
     dom.buyerPricingSubtitle.innerHTML = t("buyerSubtitle");
     dom.cartDrawerSub.textContent = t("cartSub");
 
+    // Shop Open / Closed switch & Buyer notice banner
+    const shopOpen = isShopOpen();
+    if (dom.btnShopStatusToggle) {
+      dom.btnShopStatusToggle.classList.toggle("is-open", shopOpen);
+      dom.btnShopStatusToggle.classList.toggle("is-closed", !shopOpen);
+      dom.btnShopStatusToggle.setAttribute("aria-checked", shopOpen ? "true" : "false");
+    }
+    if (dom.shopStatusLabel) {
+      dom.shopStatusLabel.textContent = shopOpen ? t("shopOpenLabel") : t("shopClosedLabel");
+    }
+    if (dom.shopClosedBanner) {
+      dom.shopClosedBanner.classList.toggle("hidden", shopOpen);
+    }
+
     // Selection Mode & Bulk Scope sync
     const isSeller = state.perspective === "seller";
     const selCount = state.selectedUids.size;
@@ -2335,6 +2371,11 @@
               <div class="card-actions" style="grid-template-columns:1fr">
                 <button class="action-btn action-btn-hold-disabled" disabled>${state.lang === "th" ? "⏸ ติดจองแล้ว" : "⏸ On Hold"}</button>
               </div>`;
+          } else if (!isShopOpen()) {
+            bottomControlsHtml = `
+              <div class="card-actions" style="grid-template-columns:1fr">
+                <button class="action-btn action-btn-closed-disabled" disabled>${escapeHtml(t("shopClosedBtn"))}</button>
+              </div>`;
           } else if (cartQty > 0) {
             bottomControlsHtml = `
               <div class="card-actions" style="grid-template-columns:1fr">
@@ -2468,6 +2509,8 @@
             ? `<button class="action-btn action-btn-sold-out-disabled" disabled>${state.lang === "th" ? "ขายแล้ว" : "Sold Out"}</button>`
             : isHoldRow
             ? `<button class="action-btn action-btn-hold-disabled" disabled>${state.lang === "th" ? "⏸ ติดจอง" : "⏸ On Hold"}</button>`
+            : !isShopOpen()
+            ? `<button class="action-btn action-btn-closed-disabled" disabled>${escapeHtml(t("shopClosedBtn"))}</button>`
             : cartQty > 0
             ? `<button class="action-btn action-btn-remove" data-action="cart-remove">${escapeHtml(t("removeFromCartBtn"))}</button>`
             : `<button class="action-btn action-btn-buy" data-action="cart-add">${escapeHtml(t("addToCartBtn"))}</button>`;
@@ -2600,7 +2643,9 @@
     dom.cartDiscountRow.classList.toggle("hidden", ship.deliveryDiscount <= 0);
     dom.cartSummaryDiscount.textContent = `-${formatThb(ship.deliveryDiscount)}`;
     dom.cartSummaryThb.textContent = formatThb(ship.grandTotal);
-    dom.btnCartCheckout.disabled = items.length === 0;
+    const shopOpen = isShopOpen();
+    dom.btnCartCheckout.disabled = items.length === 0 || !shopOpen;
+    dom.btnCartCheckout.textContent = shopOpen ? t("cartCheckout") : t("shopClosedBtn");
     dom.btnCartClear.disabled = items.length === 0;
   }
 
@@ -2820,6 +2865,10 @@
     } else if (c.saleStatus === "hold") {
       dom.btnDetailAddToCart.textContent = state.lang === "th" ? "⏸ ติดจองแล้ว" : "⏸ On Hold";
       dom.btnDetailAddToCart.className = "btn-pill action-btn-hold-disabled btn-detail-cta";
+      dom.btnDetailAddToCart.disabled = true;
+    } else if (!isShopOpen()) {
+      dom.btnDetailAddToCart.textContent = t("shopClosedBtn");
+      dom.btnDetailAddToCart.className = "btn-pill action-btn-closed-disabled btn-detail-cta";
       dom.btnDetailAddToCart.disabled = true;
     } else if (inCart > 0) {
       dom.btnDetailAddToCart.textContent = t("removeFromCartBtn");
@@ -3307,6 +3356,25 @@
       renderAll();
     });
 
+    if (dom.btnShopStatusToggle) {
+      dom.btnShopStatusToggle.addEventListener("click", () => {
+        const nextOpen = !isShopOpen();
+        state.config.shopOpen = nextOpen;
+        saveConfig();
+        renderAll();
+        toast(
+          nextOpen
+            ? state.lang === "th"
+              ? "เปิดร้านรับออเดอร์เรียบร้อย!"
+              : "Shop is now OPEN for orders!"
+            : state.lang === "th"
+            ? "ปิดร้านชั่วคราวแล้ว — ลูกค้ายังดูการ์ดได้แต่กดสั่งซื้อไม่ได้"
+            : "Shop is now CLOSED — buyers can still browse, ordering is paused.",
+          nextOpen ? "success" : "info"
+        );
+      });
+    }
+
     dom.btnCopyBuyerLink.addEventListener("click", async () => {
       const url = new URL(window.location.href);
       url.searchParams.set("view", "buyer");
@@ -3769,6 +3837,10 @@
         renderAll();
         toast(next === "not_for_sale" ? `Marked "${c.name}" as Not For Sale.` : `Cleared "${c.name}" to Unlisted.`, next === "not_for_sale" ? "error" : "info");
       } else if (action === "cart-add" || action === "cart-inc") {
+        if (!isShopOpen()) {
+          toast(t("shopClosedTitle"), "error");
+          return;
+        }
         setCartQty(c, getCartQty(c) + 1);
         toast(`Added "${c.name}" to Cart.`, "success");
       } else if (action === "cart-remove") {
@@ -3933,6 +4005,10 @@
     });
 
     dom.btnCartCheckout.addEventListener("click", async () => {
+      if (!isShopOpen()) {
+        toast(t("shopClosedTitle"), "error");
+        return;
+      }
       const items = getCartItems();
       if (items.length === 0) return;
 
@@ -4572,6 +4648,10 @@
     dom.btnDetailAddToCart.addEventListener("click", () => {
       const c = findCard(state.editingCardId);
       if (!c) return;
+      if (!isShopOpen()) {
+        toast(t("shopClosedTitle"), "error");
+        return;
+      }
       if (getCartQty(c) > 0) {
         setCartQty(c, 0);
         toast(`Removed "${c.name}" from Cart.`);

@@ -3551,6 +3551,163 @@ body.public-buyer-only .perspective-switch {
   color: #cbd5e1;
 }
 
+/* Seller Shop Open / Close Switch */
+.shop-status-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 13px;
+  border-radius: 999px;
+  border: 1.5px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  box-shadow: var(--shadow-sm);
+}
+.shop-status-switch:hover {
+  transform: translateY(-1px);
+  border-color: #10b981;
+}
+.shop-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+  flex-shrink: 0;
+}
+.shop-switch-track {
+  width: 34px;
+  height: 19px;
+  border-radius: 999px;
+  background: #10b981;
+  position: relative;
+  transition: background 0.18s ease;
+  flex-shrink: 0;
+}
+.shop-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 17px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  transition: left 0.18s ease;
+}
+.shop-status-switch.is-closed {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+}
+.shop-status-switch.is-closed:hover {
+  border-color: #ef4444;
+}
+.shop-status-switch.is-closed .shop-status-dot {
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22);
+}
+.shop-status-switch.is-closed .shop-switch-track {
+  background: #cbd5e1;
+}
+.shop-status-switch.is-closed .shop-switch-thumb {
+  left: 2px;
+}
+[data-theme="dark"] .shop-status-switch {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+}
+[data-theme="dark"] .shop-status-switch.is-closed {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+}
+[data-theme="dark"] .shop-status-switch.is-closed .shop-switch-track {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+/* Buyer Shop Closed Notice Banner */
+.shop-closed-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 13px 18px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  border: 1.5px solid #fecaca;
+  background: linear-gradient(135deg, rgba(254, 242, 242, 0.96), rgba(255, 241, 242, 0.94));
+  color: #991b1b;
+  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.08);
+}
+.shop-closed-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+.shop-closed-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #dc2626;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.shop-closed-icon svg {
+  width: 19px;
+  height: 19px;
+}
+.shop-closed-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.shop-closed-copy strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #b91c1c;
+}
+.shop-closed-copy span {
+  font-size: 13px;
+  color: #7f1d1d;
+  line-height: 1.4;
+}
+[data-theme="dark"] .shop-closed-banner {
+  background: rgba(127, 29, 29, 0.28);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+}
+[data-theme="dark"] .shop-closed-icon {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+}
+[data-theme="dark"] .shop-closed-copy strong { color: #fca5a5; }
+[data-theme="dark"] .shop-closed-copy span { color: #fecaca; }
+
+.action-btn-closed-disabled {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1.5px solid #fecaca;
+  cursor: not-allowed;
+  opacity: 0.88;
+}
+[data-theme="dark"] .action-btn-closed-disabled {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.3);
+  color: #fca5a5;
+}
+
 /* Seller Orders Queue Drawer */
 .orders-drawer {
   width: min(520px, 96vw);
