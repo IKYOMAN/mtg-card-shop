@@ -2,8 +2,8 @@ name: Auto Sync Card Kingdom Prices
 
 on:
   schedule:
-    # Runs automatically every hour (~720 min/mo out of GitHub's 2,000 free min/mo)
-    - cron: '0 * * * *'
+    # Off-peak minute (:53 every hour) so GitHub Actions doesn't drop top-of-hour (:00) runs
+    - cron: '53 * * * *'
   workflow_dispatch: # Allows clicking "Run workflow" manually anytime in GitHub Actions!
 
 jobs:
