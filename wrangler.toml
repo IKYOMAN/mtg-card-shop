@@ -13,6 +13,13 @@ enabled = true
 [observability.traces]
 enabled = true
 
+# Cloudflare Cron Trigger -> triggers GitHub Actions workflow_dispatch on schedule.
+# Note: Free private GitHub repos have 2,000 Actions min/month (~2,880/mo at 24/7 */15).
+# To stay under 2,000/mo on a private repo, use "*/30 * * * *" (~1,440/mo) or
+# "*/15 3-17 * * *" (10:00-00:45 TH time, ~1,800/mo) — or make the GitHub repo Public (unlimited free).
+[triggers]
+crons = ["*/15 * * * *"]
+
 # Uncomment and paste your real D1 database_id from Cloudflare Dashboard -> Storage & Databases -> D1
 [[d1_databases]]
 binding = "DB"

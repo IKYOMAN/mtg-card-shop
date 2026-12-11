@@ -47,5 +47,64 @@ export default {
     }
 
     return new Response("Not Found", { status: 404 });
+  },
+
+  async scheduled(controller, env, ctx) {
+    const token = String(env.GITHUB_SYNC_TOKEN || "").trim();
+    const repo = String(env.GITHUB_SYNC_REPO || "IKYOMAN/mtg-card-shop").trim();
+    const workflow = String(env.GITHUB_SYNC_WORKFLOW || "sync-ckd-prices.yml").trim();
+    const ref = String(env.GITHUB_SYNC_BRANCH || "master").trim();
+
+    if (!token) {
+      console.error(
+        JSON.stringify({
+          event: "ckd_sync_cron_skipped",
+          reason: "Missing GITHUB_SYNC_TOKEN secret in Cloudflare Worker",
+          cron: controller.cron,
+          scheduledTime: new Date(controller.scheduledTime).toISOString()
+        })
+      );
+      return;
+    }
+
+    const endpoint = `https://api.github.com/repos/${repo}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+        "User-Agent": "mtg-card-shop-cloudflare-worker"
+      },
+      body: JSON.stringify({ ref })
+    });
+
+    if (res.ok) {
+      console.log(
+        JSON.stringify({
+          event: "ckd_sync_cron_dispatched",
+          repo,
+          workflow,
+          ref,
+          status: res.status,
+          cron: controller.cron,
+          scheduledTime: new Date(controller.scheduledTime).toISOString()
+        })
+      );
+    } else {
+      const detail = await res.text().catch(() => "");
+      console.error(
+        JSON.stringify({
+          event: "ckd_sync_cron_failed",
+          repo,
+          workflow,
+          ref,
+          status: res.status,
+          detail: detail.slice(0, 500),
+          cron: controller.cron
+        })
+      );
+    }
   }
 };

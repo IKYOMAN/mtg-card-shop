@@ -1,10 +1,13 @@
 name: Auto Sync Card Kingdom Prices
 
 on:
-  schedule:
-    # Off-peak minute (:53 every hour) so GitHub Actions doesn't drop top-of-hour (:00) runs
-    - cron: '53 * * * *'
-  workflow_dispatch: # Allows clicking "Run workflow" manually anytime in GitHub Actions!
+  # Triggered automatically by Cloudflare Worker Cron Trigger (wrangler.toml [triggers])
+  # and manually via "Run workflow" button in GitHub Actions.
+  workflow_dispatch:
+
+concurrency:
+  group: sync-ckd-prices
+  cancel-in-progress: false
 
 jobs:
   sync-ckd:
