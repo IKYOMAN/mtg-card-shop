@@ -46,6 +46,8 @@
       buyerNoticeRed: "หมายเหตุ: บางการ์ดอาจติดจองแล้วและถ้าสั่งซื้อให้แล้วอย่าลืมนำไปวางส่งในแชท Messenger นะครับ",
       copyOrderAgain: "คัดลอกข้อความอีกครั้ง",
       contactFacebook: "ติดต่อทาง Facebook ↗",
+      topFacebookBtn: "ติดต่อ Facebook",
+      saveChangesBtn: "บันทึก",
       addCard: "+ เพิ่มการ์ดใหม่",
       addModalTitle: "เพิ่มการ์ดใหม่ลงฐานข้อมูล CSV",
       addModalSub: "1. ค้นหาชื่อการ์ด → 2. เลือกชุด/พิมพ์ (Printing), ฟอยล์, สภาพการ์ด และภาษา",
@@ -170,6 +172,8 @@
       buyerNoticeRed: "Note: Some cards may already be reserved, and after placing an order please paste & send it in Messenger chat.",
       copyOrderAgain: "Copy Order Again",
       contactFacebook: "Contact Facebook ↗",
+      topFacebookBtn: "Facebook",
+      saveChangesBtn: "Save Changes",
       addCard: "+ Add Card",
       addModalTitle: "Add Card to CSV Collection",
       addModalSub: "1. Search by card name → 2. Pick printing, finish, condition & language",
@@ -4583,6 +4587,23 @@
       if (!btn) return;
       state.editStatus = btn.dataset.status;
       syncStatusGroup(dom.editStatusGroup, state.editStatus);
+
+      // Apply & save listing status immediately on click (so Seller doesn't have to scroll down to Save)
+      const c = findCard(state.editingCardId);
+      if (c && c.saleStatus !== state.editStatus) {
+        setCardStatus(c, state.editStatus);
+        dom.editQuantity.value = c.quantity;
+        scheduleSave({ card: c });
+        renderAll();
+        const statusNames = {
+          for_sale: state.lang === "th" ? "ลงขาย" : "For Sale",
+          hold: state.lang === "th" ? "ติดจอง" : "On Hold",
+          sold_out: state.lang === "th" ? "ขายแล้ว (Sold Out)" : "Sold Out",
+          not_for_sale: state.lang === "th" ? "ไม่ขาย" : "Not For Sale",
+          unlisted: state.lang === "th" ? "ยังไม่ระบุ" : "Unlisted"
+        };
+        toast(`"${c.name}" → ${statusNames[state.editStatus] || state.editStatus}`, "success");
+      }
     });
 
     dom.addStatusGroup.addEventListener("click", (e) => {
