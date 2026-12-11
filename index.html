@@ -211,6 +211,7 @@
               <hr />
               <button type="button" data-bulk="list-all" data-i18n="bulkListAll">ลงขายทั้งหมด (For Sale)</button>
               <button type="button" data-bulk="hold-all" data-i18n="bulkHoldAll">ตั้งเป็นติดจอง (Hold)</button>
+              <button type="button" data-bulk="sold-out-all" data-i18n="bulkSoldOutAll">ตั้งเป็นขายแล้ว (Sold Out)</button>
               <button type="button" data-bulk="nfs-all" data-i18n="bulkNfsAll">ตั้งเป็นไม่ขาย (Not For Sale)</button>
               <button type="button" data-bulk="unlist-all" data-i18n="bulkUnlistAll">ล้างสถานะ (Unlisted)</button>
             </div>
@@ -252,6 +253,7 @@
           <button class="mode-tab active" data-listing="all" role="tab" aria-selected="true" data-i18n="tabAll">ดูการ์ดทั้งหมด</button>
           <button class="mode-tab" data-listing="for_sale" role="tab" aria-selected="false"><span data-i18n="tabForSale">ลงขาย</span> (<span id="countForSaleTab">0</span>)</button>
           <button class="mode-tab mode-tab-hold" data-listing="hold" role="tab" aria-selected="false"><span data-i18n="tabHold">ติดจอง</span> (<span id="countHoldTab">0</span>)</button>
+          <button class="mode-tab mode-tab-sold-out" data-listing="sold_out" role="tab" aria-selected="false"><span data-i18n="tabSoldOut">ขายแล้ว</span> (<span id="countSoldOutTab">0</span>)</button>
           <button class="mode-tab mode-tab-nfs" data-listing="not_for_sale" role="tab" aria-selected="false"><span data-i18n="tabNotForSale">ไม่ขาย</span> (<span id="countNfsTab">0</span>)</button>
           <button class="mode-tab" data-listing="unlisted" role="tab" aria-selected="false"><span data-i18n="tabUnlisted">ยังไม่ระบุ</span> (<span id="countUnlisted">0</span>)</button>
         </div>
@@ -362,6 +364,7 @@
           <button class="chip active" data-filter-listing="all" data-i18n="allLabel">ทั้งหมด</button>
           <button class="chip chip-sell" data-filter-listing="for_sale" data-i18n="tabForSale">ลงขาย</button>
           <button class="chip chip-hold" data-filter-listing="hold" data-i18n="tabHold">ติดจอง</button>
+          <button class="chip chip-sold-out" data-filter-listing="sold_out" data-i18n="tabSoldOut">ขายแล้ว</button>
           <button class="chip chip-nfs" data-filter-listing="not_for_sale" data-i18n="tabNotForSale">ไม่ขาย</button>
           <button class="chip" data-filter-listing="unlisted" data-i18n="tabUnlisted">ยังไม่ระบุ</button>
         </div>
@@ -564,9 +567,10 @@
           <!-- Seller Edit Form -->
           <form id="detailEditForm" class="edit-form seller-only">
             <div class="form-section-title" data-i18n="filterListingStatus">สถานะการลงขาย</div>
-            <div class="status-choice-group status-choice-4" id="editStatusGroup">
+            <div class="status-choice-group status-choice-5" id="editStatusGroup">
               <button type="button" class="status-choice" data-status="for_sale" data-i18n="tabForSale">ลงขาย</button>
               <button type="button" class="status-choice" data-status="hold" data-i18n="tabHold">ติดจอง</button>
+              <button type="button" class="status-choice" data-status="sold_out" data-i18n="tabSoldOut">ขายแล้ว</button>
               <button type="button" class="status-choice" data-status="not_for_sale" data-i18n="tabNotForSale">ไม่ขาย</button>
               <button type="button" class="status-choice" data-status="unlisted" data-i18n="tabUnlisted">ยังไม่ระบุ</button>
             </div>
@@ -833,6 +837,7 @@
     <div class="dock-group">
       <button type="button" class="btn-pill btn-pill-soft btn-xs" id="btnDockListSale" data-i18n="tabForSale">ลงขาย</button>
       <button type="button" class="btn-pill btn-hold-pill btn-xs" id="btnDockHold" data-i18n="tabHold">ติดจอง</button>
+      <button type="button" class="btn-pill btn-sold-out-pill btn-xs" id="btnDockSoldOut" data-i18n="tabSoldOut">ขายแล้ว</button>
       <button type="button" class="btn-pill btn-danger-pill btn-xs" id="btnDockNfs" data-i18n="tabNotForSale">ไม่ขาย</button>
       <button type="button" class="btn-pill btn-pill-soft btn-xs" id="btnDockUnlist" data-i18n="tabUnlisted">ยังไม่ระบุ</button>
       <button type="button" class="btn-icon-sm" id="btnDockDone" title="Exit selection mode">&times;</button>

@@ -42,7 +42,7 @@ export async function onRequestGet(context) {
 
     const sql = isSeller
       ? "SELECT * FROM cards ORDER BY id ASC"
-      : "SELECT * FROM cards WHERE sale_status IN ('for_sale', 'hold') AND quantity > 0 ORDER BY id ASC";
+      : "SELECT * FROM cards WHERE (sale_status IN ('for_sale', 'hold') AND quantity > 0) OR sale_status = 'sold_out' ORDER BY id ASC";
     const { results } = await db.prepare(sql).all();
     const cards = (results || []).map((r) => mapRowToCard(r, isSeller));
 
@@ -97,7 +97,7 @@ export async function onRequestPost(context) {
 
     const allStmts = [db.prepare("DELETE FROM cards")];
     for (const c of deduped) {
-      const status = ["for_sale", "hold", "not_for_sale", "unlisted"].includes(c.saleStatus)
+      const status = ["for_sale", "hold", "sold_out", "not_for_sale", "unlisted"].includes(c.saleStatus)
         ? c.saleStatus
         : c.forSale
         ? "for_sale"
@@ -200,7 +200,7 @@ export async function onRequestPatch(context) {
     for (const c of upserts) {
       if (!c || !c.name) continue;
       const key = String(c.stableKey || makeStableKey(c));
-      const status = ["for_sale", "hold", "not_for_sale", "unlisted"].includes(c.saleStatus)
+      const status = ["for_sale", "hold", "sold_out", "not_for_sale", "unlisted"].includes(c.saleStatus)
         ? c.saleStatus
         : c.forSale
         ? "for_sale"

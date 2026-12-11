@@ -239,7 +239,7 @@ export async function onRequestPatch(context) {
         }
         if (card) {
           const nextQty = Math.max(0, curQty - it.qty);
-          const nextStatus = nextQty === 0 ? "unlisted" : card.sale_status === "hold" ? "for_sale" : card.sale_status;
+          const nextStatus = nextQty === 0 ? "sold_out" : card.sale_status === "hold" ? "for_sale" : card.sale_status;
           stmts.push(
             db
               .prepare("UPDATE cards SET quantity = ?, sale_status = ?, updated_at = datetime('now') WHERE id = ?")
@@ -348,7 +348,8 @@ export async function onRequestPatch(context) {
           const card = await db.prepare("SELECT * FROM cards WHERE stable_key = ?").bind(it.stableKey).first();
           if (card) {
             const nextQty = (Number(card.quantity) || 0) + qtyToAdd;
-            const nextStatus = card.sale_status === "unlisted" ? "for_sale" : card.sale_status;
+            const nextStatus =
+              card.sale_status === "unlisted" || card.sale_status === "sold_out" ? "for_sale" : card.sale_status;
             stmts.push(
               db
                 .prepare("UPDATE cards SET quantity = ?, sale_status = ?, updated_at = datetime('now') WHERE id = ?")

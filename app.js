@@ -31,6 +31,8 @@
       ordersBtn: "ออเดอร์",
       tabHold: "ติดจอง",
       bulkHoldAll: "ตั้งเป็นติดจอง (Hold)",
+      tabSoldOut: "ขายแล้ว",
+      bulkSoldOutAll: "ตั้งเป็นขายแล้ว (Sold Out)",
       ordersDrawerTitle: "คิวออเดอร์ลูกค้า (Orders)",
       ordersDrawerSub: "เรียงตามเวลาก่อน-หลัง (First-Come, First-Served) · ตัดสต็อกเมื่อกดอนุมัติเท่านั้น",
       orderSearchPlaceholder: "ค้นหา Order ID (ORD-...) หรือชื่อผู้ซื้อ...",
@@ -153,6 +155,8 @@
       ordersBtn: "Orders",
       tabHold: "On Hold",
       bulkHoldAll: "Mark On Hold (Reserved)",
+      tabSoldOut: "Sold Out",
+      bulkSoldOutAll: "Mark Sold Out",
       ordersDrawerTitle: "Customer Orders Queue",
       ordersDrawerSub: "First-Come, First-Served · Stock only deducts when Seller approves",
       orderSearchPlaceholder: "Search Order ID (ORD-...) or buyer...",
@@ -386,6 +390,7 @@
     countForSale: $("countForSale"),
     countForSaleTab: $("countForSaleTab"),
     countHoldTab: $("countHoldTab"),
+    countSoldOutTab: $("countSoldOutTab"),
     countNfsTab: $("countNfsTab"),
     countUnlisted: $("countUnlisted"),
     globalRateInput: $("globalRateInput"),
@@ -445,6 +450,7 @@
     btnDockApplyRate: $("btnDockApplyRate"),
     btnDockListSale: $("btnDockListSale"),
     btnDockHold: $("btnDockHold"),
+    btnDockSoldOut: $("btnDockSoldOut"),
     btnDockNfs: $("btnDockNfs"),
     btnDockUnlist: $("btnDockUnlist"),
     btnDockDone: $("btnDockDone"),
@@ -755,6 +761,8 @@
         saleStatus = "for_sale";
       } else if (rawForSale === "hold" || rawForSale === "reserved") {
         saleStatus = "hold";
+      } else if (rawForSale === "sold_out" || rawForSale === "sold" || rawForSale === "soldout") {
+        saleStatus = "sold_out";
       } else if (rawForSale === "nfs" || rawForSale === "no" || rawForSale === "not_for_sale") {
         saleStatus = "not_for_sale";
       }
@@ -824,7 +832,15 @@
         c.multiverseId,
         c.scryfallId,
         c.collectorNumber,
-        c.saleStatus === "for_sale" ? "yes" : c.saleStatus === "hold" ? "hold" : c.saleStatus === "not_for_sale" ? "nfs" : "",
+        c.saleStatus === "for_sale"
+          ? "yes"
+          : c.saleStatus === "hold"
+          ? "hold"
+          : c.saleStatus === "sold_out"
+          ? "sold_out"
+          : c.saleStatus === "not_for_sale"
+          ? "nfs"
+          : "",
         c.ckdPrice,
         c.customRate,
         c.customThb,
@@ -1354,7 +1370,9 @@
 
   function getScopeCards() {
     if (state.perspective === "buyer") {
-      return state.cards.filter((c) => (c.saleStatus === "for_sale" || c.saleStatus === "hold") && c.quantity > 0);
+      return state.cards.filter(
+        (c) => ((c.saleStatus === "for_sale" || c.saleStatus === "hold") && c.quantity > 0) || c.saleStatus === "sold_out"
+      );
     }
     return state.cards;
   }
@@ -1392,6 +1410,7 @@
       if (state.perspective === "seller") {
         if (f.listing === "for_sale" && c.saleStatus !== "for_sale") return false;
         if (f.listing === "hold" && c.saleStatus !== "hold") return false;
+        if (f.listing === "sold_out" && c.saleStatus !== "sold_out") return false;
         if (f.listing === "not_for_sale" && c.saleStatus !== "not_for_sale") return false;
         if (f.listing === "unlisted" && c.saleStatus !== "unlisted") return false;
       }
@@ -1680,6 +1699,7 @@
   function renderHeadersAndStats(filtered = []) {
     let forSaleCount = 0;
     let holdCount = 0;
+    let soldOutCount = 0;
     let nfsCount = 0;
     let buyerShopCount = 0;
     let unlistedCount = 0;
@@ -1696,6 +1716,8 @@
         forSaleUsd += (p.ckdUsd || 0) * qty;
       } else if (c.saleStatus === "hold") {
         holdCount++;
+      } else if (c.saleStatus === "sold_out") {
+        soldOutCount++;
       } else if (c.saleStatus === "not_for_sale") {
         nfsCount++;
       } else {
@@ -1707,6 +1729,7 @@
     dom.countForSale.textContent = forSaleCount;
     dom.countForSaleTab.textContent = forSaleCount;
     dom.countHoldTab.textContent = holdCount;
+    dom.countSoldOutTab.textContent = soldOutCount;
     dom.countNfsTab.textContent = nfsCount;
     dom.countUnlisted.textContent = unlistedCount;
     dom.buyerShopCountBadge.textContent = buyerShopCount;
@@ -1749,6 +1772,7 @@
     dom.btnDockApplyRate.disabled = noSel;
     dom.btnDockListSale.disabled = noSel;
     dom.btnDockHold.disabled = noSel;
+    dom.btnDockSoldOut.disabled = noSel;
     dom.btnDockNfs.disabled = noSel;
     dom.btnDockUnlist.disabled = noSel;
     dom.selCustomRateInput.disabled = noSel;
@@ -2012,6 +2036,8 @@
           ? "Status: For Sale"
           : f.listing === "hold"
           ? "Status: On Hold"
+          : f.listing === "sold_out"
+          ? "Status: Sold Out"
           : f.listing === "not_for_sale"
           ? "Status: Not For Sale"
           : "Status: Unlisted";
@@ -2228,12 +2254,13 @@
 
         const isSelected = !isBuyer && state.selectedUids.has(c.uid);
         const isHold = c.saleStatus === "hold";
+        const isSoldOut = c.saleStatus === "sold_out";
         const isNfs = c.saleStatus === "not_for_sale";
         const tileClass =
           ` ${colorTheme}` +
           (isBuyer
-            ? (cartQty > 0 ? " in-cart" : "") + (isHold ? " is-hold" : "")
-            : (c.forSale ? " is-for-sale" : "") + (isHold ? " is-hold" : "") + (isNfs ? " is-nfs" : "") + (isSelected ? " is-selected" : ""));
+            ? (cartQty > 0 ? " in-cart" : "") + (isHold ? " is-hold" : "") + (isSoldOut ? " is-sold-out" : "")
+            : (c.forSale ? " is-for-sale" : "") + (isHold ? " is-hold" : "") + (isSoldOut ? " is-sold-out" : "") + (isNfs ? " is-nfs" : "") + (isSelected ? " is-selected" : ""));
 
         const finishBadge =
           finLower === "foil"
@@ -2254,12 +2281,16 @@
           ? `<button type="button" class="select-check-pill" data-action="toggle-select-card" title="Select card">${isSelected ? "✓" : ""}</button>`
           : isHold
           ? `<button type="button" class="card-corner-btn is-active-hold" data-action="toggle-sale" title="On Hold (click to list For Sale)">⏸</button>`
+          : isSoldOut
+          ? `<button type="button" class="card-corner-btn is-active-sold-out" data-action="toggle-sale" title="Sold Out (click to list For Sale)">⊘</button>`
           : isNfs
           ? `<button type="button" class="card-corner-btn is-active-nfs" data-action="toggle-nfs" title="Not For Sale (click to clear)">✕</button>`
           : `<button type="button" class="card-corner-btn${c.forSale ? " is-active-sell" : ""}" data-action="toggle-sale" title="${c.forSale ? "For Sale (click to unlist)" : "Click to list For Sale"}">${c.forSale ? "✓" : "☆"}</button>`;
 
         const ribbon = isBuyer
-          ? isHold
+          ? isSoldOut
+            ? `<span class="card-status-ribbon ribbon-sold-out">${state.lang === "th" ? "ขายแล้ว" : "SOLD OUT"}</span>`
+            : isHold
             ? `<span class="card-status-ribbon ribbon-hold">${state.lang === "th" ? "ติดจอง" : "On Hold"}</span>`
             : cartQty > 0
             ? `<span class="card-status-ribbon ribbon-cart">${escapeHtml(t("inCartBadge"))}</span>`
@@ -2268,6 +2299,8 @@
           ? `<span class="card-status-ribbon ribbon-sell">For Sale</span>`
           : isHold
           ? `<span class="card-status-ribbon ribbon-hold">On Hold</span>`
+          : isSoldOut
+          ? `<span class="card-status-ribbon ribbon-sold-out">Sold Out</span>`
           : isNfs
           ? `<span class="card-status-ribbon ribbon-nfs">Not For Sale</span>`
           : "";
@@ -2288,7 +2321,12 @@
 
         let bottomControlsHtml = "";
         if (isBuyer) {
-          if (isHold) {
+          if (isSoldOut) {
+            bottomControlsHtml = `
+              <div class="card-actions" style="grid-template-columns:1fr">
+                <button class="action-btn action-btn-sold-out-disabled" disabled>${state.lang === "th" ? "ขายแล้ว (Sold Out)" : "Sold Out"}</button>
+              </div>`;
+          } else if (isHold) {
             bottomControlsHtml = `
               <div class="card-actions" style="grid-template-columns:1fr">
                 <button class="action-btn action-btn-hold-disabled" disabled>${state.lang === "th" ? "⏸ ติดจองแล้ว" : "⏸ On Hold"}</button>
@@ -2420,10 +2458,15 @@
 
         if (isBuyer) {
           const cartQty = getCartQty(c);
-          const cartCtrl =
-            cartQty > 0
-              ? `<button class="action-btn action-btn-remove" data-action="cart-remove">${escapeHtml(t("removeFromCartBtn"))}</button>`
-              : `<button class="action-btn action-btn-buy" data-action="cart-add">${escapeHtml(t("addToCartBtn"))}</button>`;
+          const isHoldRow = c.saleStatus === "hold";
+          const isSoldOutRow = c.saleStatus === "sold_out";
+          const cartCtrl = isSoldOutRow
+            ? `<button class="action-btn action-btn-sold-out-disabled" disabled>${state.lang === "th" ? "ขายแล้ว" : "Sold Out"}</button>`
+            : isHoldRow
+            ? `<button class="action-btn action-btn-hold-disabled" disabled>${state.lang === "th" ? "⏸ ติดจอง" : "⏸ On Hold"}</button>`
+            : cartQty > 0
+            ? `<button class="action-btn action-btn-remove" data-action="cart-remove">${escapeHtml(t("removeFromCartBtn"))}</button>`
+            : `<button class="action-btn action-btn-buy" data-action="cart-add">${escapeHtml(t("addToCartBtn"))}</button>`;
 
           return `${groupRowHtml}<tr data-uid="${c.uid}">
             <td>
@@ -2766,7 +2809,15 @@
 
     // Buyer detail add / remove from cart toggle (large full-width CTA)
     const inCart = getCartQty(c);
-    if (inCart > 0) {
+    if (c.saleStatus === "sold_out") {
+      dom.btnDetailAddToCart.textContent = state.lang === "th" ? "ขายแล้ว (Sold Out)" : "Sold Out";
+      dom.btnDetailAddToCart.className = "btn-pill action-btn-sold-out-disabled btn-detail-cta";
+      dom.btnDetailAddToCart.disabled = true;
+    } else if (c.saleStatus === "hold") {
+      dom.btnDetailAddToCart.textContent = state.lang === "th" ? "⏸ ติดจองแล้ว" : "⏸ On Hold";
+      dom.btnDetailAddToCart.className = "btn-pill action-btn-hold-disabled btn-detail-cta";
+      dom.btnDetailAddToCart.disabled = true;
+    } else if (inCart > 0) {
       dom.btnDetailAddToCart.textContent = t("removeFromCartBtn");
       dom.btnDetailAddToCart.className = "btn-pill action-btn-remove btn-detail-cta";
       dom.btnDetailAddToCart.disabled = false;
@@ -3461,7 +3512,13 @@
         toast("Select at least 1 card first.", "error");
         return;
       }
-      const labelMap = { for_sale: "For Sale", hold: "On Hold", not_for_sale: "Not For Sale", unlisted: "Unlisted" };
+      const labelMap = {
+        for_sale: "For Sale",
+        hold: "On Hold",
+        sold_out: "Sold Out",
+        not_for_sale: "Not For Sale",
+        unlisted: "Unlisted"
+      };
       if (!fromSelection && !window.confirm(`Mark all ${targets.length} filtered card(s) as "${labelMap[statusVal]}"?`)) {
         return;
       }
@@ -3472,6 +3529,8 @@
         toast(`Listed ${targets.length} card(s) For Sale!`, "sell");
       } else if (statusVal === "hold") {
         toast(`Marked ${targets.length} card(s) as On Hold (ติดจอง).`, "info");
+      } else if (statusVal === "sold_out") {
+        toast(`Marked ${targets.length} card(s) as Sold Out (ขายแล้ว).`, "info");
       } else if (statusVal === "not_for_sale") {
         toast(`Marked ${targets.length} card(s) as Not For Sale.`, "error");
       } else {
@@ -3598,6 +3657,8 @@
         applyBulkStatus("for_sale");
       } else if (action === "hold-all") {
         applyBulkStatus("hold");
+      } else if (action === "sold-out-all") {
+        applyBulkStatus("sold_out");
       } else if (action === "nfs-all") {
         applyBulkStatus("not_for_sale");
       } else if (action === "unlist-all") {
@@ -3644,6 +3705,7 @@
     });
     dom.btnDockListSale.addEventListener("click", () => applyBulkStatus("for_sale", true));
     dom.btnDockHold.addEventListener("click", () => applyBulkStatus("hold", true));
+    dom.btnDockSoldOut.addEventListener("click", () => applyBulkStatus("sold_out", true));
     dom.btnDockNfs.addEventListener("click", () => applyBulkStatus("not_for_sale", true));
     dom.btnDockUnlist.addEventListener("click", () => applyBulkStatus("unlisted", true));
 
@@ -4296,7 +4358,7 @@
           const card = cardByKey.get(it.stableKey);
           if (!card) continue;
           card.quantity = Math.max(0, card.quantity - it.qty);
-          if (card.quantity === 0) setCardStatus(card, "unlisted");
+          if (card.quantity === 0) setCardStatus(card, "sold_out");
           else if (card.saleStatus === "hold") setCardStatus(card, "for_sale");
         }
         order.status = "approved";
@@ -4325,7 +4387,7 @@
             const card = cardByKey.get(it.stableKey);
             if (!card) continue;
             card.quantity = (Number(card.quantity) || 0) + (parseInt(it.qty, 10) || 1);
-            if (card.saleStatus === "unlisted") setCardStatus(card, "for_sale");
+            if (card.saleStatus === "unlisted" || card.saleStatus === "sold_out") setCardStatus(card, "for_sale");
           }
           scheduleSave();
         }

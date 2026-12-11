@@ -3402,6 +3402,9 @@ body.public-buyer-only .perspective-switch {
 .status-choice-4 {
   grid-template-columns: repeat(4, 1fr);
 }
+.status-choice-5 {
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+}
 .status-choice[data-status="hold"].active {
   background: #8b5cf6;
   border-color: #7c3aed;
@@ -3439,6 +3442,56 @@ body.public-buyer-only .perspective-switch {
 }
 .card-tile.is-hold {
   opacity: 0.92;
+}
+
+/* Sold Out Status Styling */
+.status-choice[data-status="sold_out"].active {
+  background: #334155;
+  border-color: #1e293b;
+  color: #ffffff;
+}
+.mode-tab-sold-out.active,
+.chip-sold-out.active {
+  background: #334155;
+  border-color: #334155;
+  color: #ffffff;
+}
+.btn-sold-out-pill {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+}
+.btn-sold-out-pill:hover {
+  background: #e2e8f0;
+  border-color: #64748b;
+}
+.ribbon-sold-out {
+  background: linear-gradient(135deg, #334155, #0f172a);
+  color: #ffffff;
+  letter-spacing: 0.05em;
+}
+.card-corner-btn.is-active-sold-out {
+  background: #334155;
+  color: #ffffff;
+}
+.action-btn-sold-out-disabled {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1.5px solid #cbd5e1;
+  cursor: not-allowed;
+  opacity: 0.92;
+}
+.card-tile.is-sold-out {
+  opacity: 0.85;
+}
+.card-tile.is-sold-out .card-art-wrap img {
+  filter: grayscale(42%) brightness(0.94);
+}
+[data-theme="dark"] .btn-sold-out-pill,
+[data-theme="dark"] .action-btn-sold-out-disabled {
+  background: rgba(148, 163, 184, 0.14);
+  border-color: rgba(148, 163, 184, 0.3);
+  color: #cbd5e1;
 }
 
 /* Seller Orders Queue Drawer */
